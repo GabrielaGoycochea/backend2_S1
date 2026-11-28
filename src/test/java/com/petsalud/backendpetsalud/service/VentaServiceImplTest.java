@@ -326,4 +326,91 @@ class VentaServiceImplTest {
         assertEquals(vetSupply, venta.getProductos().get(0).getProveedor());
         assertEquals(petFood, venta.getProductos().get(1).getProveedor());
     }
+
+    // ---------- Semana 6: unidades repetidas y casos borde ----------
+    // El mock imita a JPA: findAllById recibe cada ID una sola vez y devuelve un producto por ID.
+    // Antes de la semana 6 el mock devolvia lo que la prueba indicaba, por eso estos casos no fallaban.
+
+    @Test
+    @DisplayName("Comprar dos veces el mismo producto cuenta dos unidades: total, stock y detalle")
+    void realizarVenta_mismoProductoDosVeces_cuentaDosUnidades() {
+        // Arrange
+        simularUsuario();
+        when(productoRepository.findAllById(List.of(10L))).thenReturn(List.of(collar));
+        when(ventaRepository.save(any(Venta.class))).thenAnswer(llamada -> llamada.getArgument(0));
+
+        // Act
+        Venta venta = ventaService.realizarVenta(1L, List.of(10L, 10L));
+
+        // Assert: 2 x 5990 = 11980 y el stock baja de 5 a 3
+        assertEquals(new BigDecimal("11980"), venta.getTotal(), "El total debe sumar las dos unidades");
+        assertEquals(3, collar.getStock(), "El stock debe descontar las dos unidades");
+        assertEquals(2, venta.getProductos().size(), "El detalle debe registrar las dos unidades");
+    }
+
+    @Test
+    @DisplayName("Si las unidades pedidas superan el stock, no se vende ni se descuenta nada")
+    void realizarVenta_unidadesSuperanElStock_lanzaErrorYNoDescuenta() {
+        // Arrange: el alimento tiene 3 unidades y se piden 4
+        simularUsuario();
+        when(productoRepository.findAllById(List.of(20L))).thenReturn(List.of(alimento));
+
+        // Act
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(1L, List.of(20L, 20L, 20L, 20L)));
+
+        // Assert
+        assertEquals("El producto Alimento solo tiene 3 unidades disponibles", error.getMessage());
+        assertEquals(3, alimento.getStock());
+        verify(productoRepository, never()).save(any());
+        verify(ventaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Si uno de los productos no existe, la venta se rechaza aunque otro venga repetido")
+    void realizarVenta_productoInexistenteConRepetidos_lanzaErrorYNoDescuenta() {
+        // Arrange: la correccion cambio esta validacion (ahora compara IDs distintos), por eso se protege
+        simularUsuario();
+        when(productoRepository.findAllById(List.of(10L, 99L))).thenReturn(List.of(collar));
+
+        // Act
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(1L, List.of(10L, 10L, 99L)));
+
+        // Assert
+        assertEquals("Algunos productos no fueron encontrados", error.getMessage());
+        assertEquals(5, collar.getStock());
+        verify(productoRepository, never()).save(any());
+        verify(ventaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Una venta sin productos se rechaza y no se guarda")
+    void realizarVenta_listaVacia_lanzaError() {
+        // Arrange
+        simularUsuario();
+
+        // Act
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(1L, List.of()));
+
+        // Assert
+        assertEquals("La venta debe incluir al menos un producto", error.getMessage());
+        verify(ventaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Una venta con la lista de productos nula se rechaza con un error claro")
+    void realizarVenta_listaNula_lanzaError() {
+        // Arrange
+        simularUsuario();
+
+        // Act
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(1L, null));
+
+        // Assert
+        assertEquals("La venta debe incluir al menos un producto", error.getMessage());
+        verify(ventaRepository, never()).save(any());
+    }
 }
