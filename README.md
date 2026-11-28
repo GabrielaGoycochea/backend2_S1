@@ -520,3 +520,14 @@ Aportes de la rama `Semana6_Monica_PruebasUnitarias`:
 Resultado local: **274 pruebas aprobadas**, sin fallos, errores ni omisiones. Cobertura general: 81.32 % de lineas (640 de 787).
 
 Las pruebas de integracion utilizan H2; las pruebas HTTP utilizan MockMvc y servicios simulados. La validacion de concurrencia en MySQL real queda pendiente.
+
+### Semana 6: falso negativo en ventas (rama `semana6-jorge-ventas`)
+
+`VentaServiceImpl` tenía 98 % de líneas y 96 % de ramas cubiertas, y aun así tenía dos defectos que ninguna prueba detectaba. Aparecieron al ejecutar el servicio contra H2, sin mocks. Las 6 pruebas que describen los defectos se vieron fallar con el código anterior antes de corregirlo.
+
+| Hallazgo | Por qué no fallaba ninguna prueba | Corrección |
+|---|---|---|
+| Comprar dos veces el mismo producto (`[10, 10]`) respondía "Algunos productos no fueron encontrados" | `findAllById` devuelve un producto por ID, pero en `VentaServiceImplTest` el mock devolvía lo que la prueba le indicaba | Cada ID repetido es una unidad: se valida y descuenta el stock y el total se calcula por unidades |
+| Se guardaba una venta sin productos con total 0 | No había caso con lista vacía | La lista vacía o nula responde 400 |
+
+Pruebas: 5 nuevas en `VentaServiceImplTest` (4 de los defectos, con el mock imitando a JPA, y 1 que protege la validación de productos inexistentes) y 2 en `VentaUnidadesIntegrationTest` (`@Tag("integration")`, H2). `VentaServiceImpl` queda con 65 de 65 líneas. Resultado local con la rama de Mónica como base: **281 pruebas** (175 unitarias y 106 de integración), sin fallos, y umbrales de JaCoCo cumplidos.
