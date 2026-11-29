@@ -258,7 +258,7 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | 3 | 97 | Sin fallos, errores ni omitidas; `BUILD SUCCESS` |
 | 4 | 133 (36 adicionales) | `verify` con `BUILD SUCCESS` y `All coverage checks have been met`; líneas cubiertas: `VentaServiceImpl` 98,0 % (49/50) y `UsuarioServiceImpl` 100,0 % (19/19); ramas: 96,4 % y 100,0 % |
 | 5 | 231 (98 adicionales) | 0 fallos, 0 errores y 0 omitidas; `verify` con `BUILD SUCCESS` y `All coverage checks have been met`. Líneas cubiertas: `CitaServiceImpl` 100 % (82/82), `MascotaServiceImpl` 100 % (33/33), `UsuarioServiceImpl` 100 % (19/19), `VentaServiceImpl` 98,0 % (49/50), `UsuarioController` 100 % (20/20) y `VentaController` 100 % (10/10). Ramas: 89 %, 75 %, 100 %, 96 % y sin ramas en los dos controladores |
-| 6 | 274 (43 adicionales) | 170 unitarias y 104 de integracion; 0 fallos, 0 errores y 0 omitidas; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
+| 6 | 295 (64 adicionales) | 184 unitarias y 111 de integracion; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 
 ## 7. Pruebas manuales en Postman
 
@@ -501,7 +501,7 @@ Aportes de la rama `Semana6_Monica_PruebasUnitarias`:
 - Validacion del rol VETERINARIO al registrar expedientes medicos.
 - Ampliacion de pruebas funcionales, relaciones JPA y seguridad HTTP de citas, mascotas y expedientes.
 
-#### Resultados verificados el 28 de noviembre de 2026
+#### Resultados parciales de Monica verificados el 28 de noviembre de 2026
 
 | Clase | Instrucciones | Lineas | Ramas |
 |---|---:|---:|---:|
@@ -531,3 +531,51 @@ Las pruebas de integracion utilizan H2; las pruebas HTTP utilizan MockMvc y serv
 | Se guardaba una venta sin productos con total 0 | No había caso con lista vacía | La lista vacía o nula responde 400 |
 
 Pruebas: 5 nuevas en `VentaServiceImplTest` (4 de los defectos, con el mock imitando a JPA, y 1 que protege la validación de productos inexistentes) y 2 en `VentaUnidadesIntegrationTest` (`@Tag("integration")`, H2). `VentaServiceImpl` queda con 65 de 65 líneas. Resultado local con la rama de Mónica como base: **281 pruebas** (175 unitarias y 106 de integración), sin fallos, y umbrales de JaCoCo cumplidos.
+
+### Semana 6: resultados consolidados del equipo
+
+Version grupal validada localmente el 29 de noviembre de 2026 mediante `.\mvnw.cmd clean verify`.
+
+- Monica: separacion de pruebas, TDD de cancelacion, enum compatible con JPA y JSON, concurrencia mediante bloqueo pesimista, pruebas funcionales y HTTP.
+- Gabriela: validacion de expedientes completos, pruebas unitarias complementarias de citas y expedientes, consistencia de mascotas y prueba HTTP de registros incompletos.
+- Jorge: correccion de ventas vacias y unidades repetidas, con cinco pruebas unitarias y dos de integracion.
+- Ajustes de integracion: rechazo de identificadores nulos en ventas y autenticacion JWT parametrizada para CLIENTE, VETERINARIO y ADMIN.
+
+Documentacion de los ciclos originales de TDD y su contextualizacion grupal: [TDD Semana 6](docs/semana6/TDD_ciclos.md).
+
+#### Resultados finales
+
+| Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias - Surefire | 184 | 0 | 0 | 0 |
+| Integracion - Failsafe | 111 | 0 | 0 | 0 |
+| **Total** | **295** | **0** | **0** | **0** |
+
+**BUILD SUCCESS. All coverage checks have been met.**
+
+#### Cobertura consolidada
+
+
+| Clase | Instrucciones | Lineas | Ramas |
+|---|---:|---:|---:|
+| CitaServiceImpl | 97.75 % | 98.94 % | 86.49 % |
+| ExpedienteMedicoServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| MascotaServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| VentaServiceImpl | 98.46 % | 100.00 % | 100.00 % |
+| UsuarioServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| CitaController | 100.00 % | 100.00 % | N/A |
+| ExpedienteMedicoController | 100.00 % | 100.00 % | N/A |
+| MascotaController | 100.00 % | 100.00 % | N/A |
+| VentaController | 100.00 % | 100.00 % | N/A |
+| UsuarioController | 100.00 % | 100.00 % | N/A |
+| AuthController | 92.52 % | 93.55 % | 66.67 % |
+
+Cobertura general: instrucciones 83.20 %, lineas 82.06 % y ramas 79.37 %.
+
+#### Autenticacion y autorizacion
+
+JwtLoginFlowTest comprueba el inicio de sesion con correo y clave, la generacion y validacion de JWT y el acceso protegido: CLIENTE obtiene 403; VETERINARIO y ADMIN obtienen 200. Los tres roles inician sesion correctamente. Se utiliza Spring Security real con usuarios simulados mediante Mockito.
+
+#### Alcance y limitaciones
+
+Las pruebas de persistencia y concurrencia se ejecutan sobre H2. Las pruebas HTTP utilizan MockMvc. Queda pendiente validar la concurrencia sobre MySQL real y evaluar el control de concurrencia de ventas mediante @Version. El umbral automatico de JaCoCo corresponde a las clases configuradas en pom.xml, no a la totalidad del proyecto.
