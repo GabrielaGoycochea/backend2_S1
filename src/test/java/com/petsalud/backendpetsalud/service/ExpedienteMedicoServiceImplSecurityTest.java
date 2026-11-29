@@ -19,6 +19,9 @@ import java.util.List;
 import java.time.LocalDateTime;
 import com.petsalud.backendpetsalud.entity.Rol;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -84,7 +87,8 @@ class ExpedienteMedicoServiceImplSecurityTest {
     @Test
     void mascotaInexistente_rechazaRegistro() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, new ExpedienteMedico()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, registroCompleto()));
+        assertEquals("Mascota no encontrada", error.getMessage());
         verifyNoInteractions(expedienteMedicoRepository, usuarioRepository);
     }
 
@@ -92,7 +96,8 @@ class ExpedienteMedicoServiceImplSecurityTest {
     void veterinarioInexistente_rechazaRegistro() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(new Mascota()));
         when(usuarioRepository.findById(2L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, new ExpedienteMedico()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, registroCompleto()));
+        assertEquals("Veterinario no encontrado", error.getMessage());
         verifyNoInteractions(expedienteMedicoRepository);
     }
 
@@ -100,7 +105,8 @@ class ExpedienteMedicoServiceImplSecurityTest {
     void usuarioSinRolVeterinario_rechazaRegistro() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(new Mascota()));
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(Usuario.builder().id(2L).rol(Rol.CLIENTE).build()));
-        assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, new ExpedienteMedico()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 2L, registroCompleto()));
+        assertEquals("El usuario indicado no es un veterinario", error.getMessage());
         verifyNoInteractions(expedienteMedicoRepository);
     }
 
@@ -134,5 +140,35 @@ class ExpedienteMedicoServiceImplSecurityTest {
     void eliminarRegistro() {
         expedienteService.eliminarRegistro(1L);
         verify(expedienteMedicoRepository).deleteById(1L);
+    }
+
+    private ExpedienteMedico registroCompleto() {
+        return ExpedienteMedico.builder().descripcion("Control anual").diagnostico("Sano").tratamiento("Vacuna anual").build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"descripcion", "diagnostico", "tratamiento"})
+    @DisplayName("Un registro al que le falta un dato clinico no se guarda")
+    void agregarRegistro_faltaUnDato_lanzaError(String campo) {
+        ExpedienteMedico registro = registroCompleto();
+        switch (campo) {
+            case "descripcion" -> registro.setDescripcion(null);
+            case "diagnostico" -> registro.setDiagnostico("   ");
+            default -> registro.setTratamiento("");
+        }
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> expedienteService.agregarRegistro(1L, 5L, registro));
+
+        assertTrue(error.getMessage().contains(campo));
+        verify(expedienteMedicoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Un registro nulo se rechaza")
+    void agregarRegistro_registroNulo_lanzaError() {
+        assertThrows(IllegalArgumentException.class, () -> expedienteService.agregarRegistro(1L, 5L, null));
+
+        verify(expedienteMedicoRepository, never()).save(any());
     }
 }
