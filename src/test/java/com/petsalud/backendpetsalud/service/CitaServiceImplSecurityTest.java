@@ -1,5 +1,7 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.entity.EstadoCita;
+
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Usuario;
@@ -64,7 +66,7 @@ class CitaServiceImplSecurityTest {
     void usuarioAutorizadoPuedeAgendarCita() {
         when(mascotaRepository.findById(1L))
                 .thenReturn(Optional.of(mascota));
-        when(usuarioRepository.findById(5L))
+        when(usuarioRepository.buscarPorIdConBloqueo(5L))
                 .thenReturn(Optional.of(veterinario));
         when(citaRepository.save(any(Cita.class)))
                 .thenAnswer(invocacion -> invocacion.getArgument(0));
@@ -73,7 +75,7 @@ class CitaServiceImplSecurityTest {
                 1L, 5L, fecha, "Control veterinario");
 
         assertNotNull(resultado);
-        assertEquals("Agendada", resultado.getEstado());
+        assertEquals(EstadoCita.AGENDADA, resultado.getEstado());
         assertEquals(mascota, resultado.getMascota());
 
         verify(autorizacionService)

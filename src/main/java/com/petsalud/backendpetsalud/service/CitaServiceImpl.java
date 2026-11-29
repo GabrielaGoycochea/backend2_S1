@@ -1,5 +1,7 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.entity.EstadoCita;
+
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Rol;
@@ -11,6 +13,8 @@ import com.petsalud.backendpetsalud.security.AutorizacionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,8 +23,8 @@ import java.util.Optional;
 @Service
 public class CitaServiceImpl implements CitaService {
 
-    private static final String AGENDADA = "Agendada";
-    private static final String CANCELADA = "Cancelada";
+    private static final EstadoCita AGENDADA = EstadoCita.AGENDADA;
+    private static final EstadoCita CANCELADA = EstadoCita.CANCELADA;
 
     @Autowired
     private CitaRepository citaRepository;
@@ -35,6 +39,7 @@ public class CitaServiceImpl implements CitaService {
     private AutorizacionService autorizacionService;
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Cita agendarCita(Long mascotaId, Long veterinarioId, LocalDateTime fechaHora, String motivo) {
         Mascota mascota = mascotaRepository.findById(mascotaId)
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
@@ -42,7 +47,7 @@ public class CitaServiceImpl implements CitaService {
         // S5 La mascota debe tener un propietario registrado
         autorizacionService.verificarPropietarioOAdmin(propietarioIdDe(mascota));
 
-        Usuario veterinario = usuarioRepository.findById(veterinarioId)
+        Usuario veterinario = usuarioRepository.buscarPorIdConBloqueo(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
         // S5 El usuario asignado debe ser realmente un veterinario
@@ -98,8 +103,9 @@ public class CitaServiceImpl implements CitaService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Cita actualizarEstadoCita(Long id, String nuevoEstado) {
-        Cita cita = citaRepository.findById(id)
+        Cita cita = citaRepository.buscarPorIdConBloqueo(id)
                 .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
 
         Usuario usuario = autorizacionService.obtenerUsuarioAutenticado();
@@ -115,13 +121,26 @@ public class CitaServiceImpl implements CitaService {
             throw new AccessDeniedException("No tiene permiso para modificar esta cita");
         }
 
-        cita.setEstado(nuevoEstado);
+        EstadoCita destino = EstadoCita.desdeTexto(nuevoEstado);
+        if ((cita.getEstado() == CANCELADA || cita.getEstado() == null) && destino != CANCELADA) {
+            if (cita.getVeterinario() == null) {
+                throw new IllegalArgumentException("La cita no tiene veterinario asignado");
+            }
+            Long veterinarioId = cita.getVeterinario().getId();
+            usuarioRepository.buscarPorIdConBloqueo(veterinarioId)
+                    .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
+            if (citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(veterinarioId, cita.getFechaHora(), CANCELADA)) {
+                throw new IllegalArgumentException("El veterinario ya tiene una cita agendada en ese horario");
+            }
+        }
+        cita.setEstado(destino);
         return citaRepository.save(cita);
     }
 
     @Override
+    @Transactional
     public void cancelarCita(Long id) {
-        Cita cita = citaRepository.findById(id)
+        Cita cita = citaRepository.buscarPorIdConBloqueo(id)
                 .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
 
         if (cita.getMascota() == null) {
@@ -129,7 +148,8 @@ public class CitaServiceImpl implements CitaService {
         }
         autorizacionService.verificarPropietarioOAdmin(propietarioIdDe(cita.getMascota()));
 
-        citaRepository.deleteById(id);
+        cita.setEstado(CANCELADA);
+        citaRepository.save(cita);
     }
 
     @Override

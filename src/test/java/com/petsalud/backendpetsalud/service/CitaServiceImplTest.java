@@ -1,5 +1,7 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.entity.EstadoCita;
+
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Rol;
@@ -60,13 +62,13 @@ class CitaServiceImplTest {
 
     private void simularAgendamientoValido() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
-        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(veterinario));
-        when(citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, "Cancelada")).thenReturn(false);
+        when(usuarioRepository.buscarPorIdConBloqueo(5L)).thenReturn(Optional.of(veterinario));
+        when(citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, EstadoCita.CANCELADA)).thenReturn(false);
         when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
     }
 
     private Cita cita(Long id, Usuario vet) {
-        return Cita.builder().id(id).mascota(mascota).veterinario(vet).fechaHora(fecha).estado("Agendada").build();
+        return Cita.builder().id(id).mascota(mascota).veterinario(vet).fechaHora(fecha).estado(EstadoCita.AGENDADA).build();
     }
 
     // ---------- Creacion de citas ----------
@@ -78,7 +80,7 @@ class CitaServiceImplTest {
 
         Cita resultado = citaService.agendarCita(1L, 5L, fecha, "Control anual");
 
-        assertEquals("Agendada", resultado.getEstado());
+        assertEquals(EstadoCita.AGENDADA, resultado.getEstado());
         assertEquals("Control anual", resultado.getMotivo());
         assertEquals(fecha, resultado.getFechaHora());
         verify(citaRepository).save(any(Cita.class));
@@ -91,15 +93,15 @@ class CitaServiceImplTest {
 
         citaService.agendarCita(1L, 5L, fecha, "Control anual");
 
-        verify(citaRepository).existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, "Cancelada");
+        verify(citaRepository).existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, EstadoCita.CANCELADA);
     }
 
     @Test
     @DisplayName("No se puede agendar una cita en un horario ya ocupado por el veterinario")
     void agendarCita_horarioOcupado_lanzaError() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
-        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(veterinario));
-        when(citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, "Cancelada")).thenReturn(true);
+        when(usuarioRepository.buscarPorIdConBloqueo(5L)).thenReturn(Optional.of(veterinario));
+        when(citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(5L, fecha, EstadoCita.CANCELADA)).thenReturn(true);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> citaService.agendarCita(1L, 5L, fecha, "Control anual"));
@@ -160,7 +162,7 @@ class CitaServiceImplTest {
     @DisplayName("Un veterinario inexistente impide agendar la cita")
     void agendarCita_veterinarioInexistente_lanzaError() {
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
-        when(usuarioRepository.findById(5L)).thenReturn(Optional.empty());
+        when(usuarioRepository.buscarPorIdConBloqueo(5L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
 
@@ -172,7 +174,7 @@ class CitaServiceImplTest {
     void agendarCita_usuarioQueNoEsVeterinario_lanzaError(Rol rol) {
         veterinario.setRol(rol);
         when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
-        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(veterinario));
+        when(usuarioRepository.buscarPorIdConBloqueo(5L)).thenReturn(Optional.of(veterinario));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
@@ -234,43 +236,43 @@ class CitaServiceImplTest {
     @Test
     @DisplayName("El ADMIN puede cambiar el estado de una cita")
     void actualizarEstadoCita_admin_cambiaElEstado() {
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
         when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
         when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
 
         Cita resultado = citaService.actualizarEstadoCita(1L, "Completada");
 
-        assertEquals("Completada", resultado.getEstado());
+        assertEquals(EstadoCita.COMPLETADA, resultado.getEstado());
         verify(citaRepository).save(any(Cita.class));
     }
 
     @Test
     @DisplayName("El veterinario asignado puede cambiar el estado de su cita")
     void actualizarEstadoCita_veterinarioAsignado_cambiaElEstado() {
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
         when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(veterinario);
         when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Cancelada", citaService.actualizarEstadoCita(1L, "Cancelada").getEstado());
+        assertEquals(EstadoCita.CANCELADA, citaService.actualizarEstadoCita(1L, "Cancelada").getEstado());
     }
 
     @Test
     @DisplayName("Un CLIENTE no puede cambiar el estado de una cita")
     void actualizarEstadoCita_cliente_lanzaAccesoDenegado() {
         Cita existente = cita(1L, veterinario);
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
         when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(propietario);
 
         assertThrows(AccessDeniedException.class, () -> citaService.actualizarEstadoCita(1L, "Completada"));
 
-        assertEquals("Agendada", existente.getEstado());
+        assertEquals(EstadoCita.AGENDADA, existente.getEstado());
         verify(citaRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("No se puede cambiar el estado de una cita inexistente")
     void actualizarEstadoCita_inexistente_lanzaError() {
-        when(citaRepository.findById(9L)).thenReturn(Optional.empty());
+        when(citaRepository.buscarPorIdConBloqueo(9L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> citaService.actualizarEstadoCita(9L, "Completada"));
     }
@@ -278,21 +280,22 @@ class CitaServiceImplTest {
     // ---------- Cancelacion ----------
 
     @Test
-    @DisplayName("El propietario puede cancelar la cita y esta se elimina")
-    void cancelarCita_propietario_eliminaLaCita() {
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+    @DisplayName("El propietario puede cancelar la cita conservando su historial")
+    void cancelarCita_propietario_conservaHistorial() {
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
 
         citaService.cancelarCita(1L);
 
         verify(autorizacionService).verificarPropietarioOAdmin(3L);
-        verify(citaRepository).deleteById(1L);
+        verify(citaRepository).save(argThat(c -> EstadoCita.CANCELADA.equals(c.getEstado()) && Long.valueOf(1L).equals(c.getId())));
+        verify(citaRepository, never()).deleteById(any());
     }
 
     @Test
     @DisplayName("Cancelar una cita cuya mascota no tiene propietario lanza un error claro")
     void cancelarCita_mascotaSinPropietario_lanzaError() {
         mascota.setPropietario(null);
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
 
         assertThrows(IllegalArgumentException.class, () -> citaService.cancelarCita(1L));
 
@@ -303,8 +306,8 @@ class CitaServiceImplTest {
     @Test
     @DisplayName("Cancelar una cita sin mascota asociada lanza un error claro")
     void cancelarCita_citaSinMascota_lanzaError() {
-        Cita sinMascota = Cita.builder().id(1L).veterinario(veterinario).fechaHora(fecha).estado("Agendada").build();
-        when(citaRepository.findById(1L)).thenReturn(Optional.of(sinMascota));
+        Cita sinMascota = Cita.builder().id(1L).veterinario(veterinario).fechaHora(fecha).estado(EstadoCita.AGENDADA).build();
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(sinMascota));
 
         assertThrows(IllegalArgumentException.class, () -> citaService.cancelarCita(1L));
 
@@ -314,7 +317,7 @@ class CitaServiceImplTest {
     @Test
     @DisplayName("No se puede cancelar una cita inexistente")
     void cancelarCita_inexistente_lanzaError() {
-        when(citaRepository.findById(9L)).thenReturn(Optional.empty());
+        when(citaRepository.buscarPorIdConBloqueo(9L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> citaService.cancelarCita(9L));
 
@@ -420,5 +423,52 @@ class CitaServiceImplTest {
 
         assertThrows(AccessDeniedException.class, () -> citaService.listarCitasEntreFechas(fecha, fecha.plusDays(1)));
         verify(citaRepository, never()).findByFechaHoraBetween(any(), any());
+    }
+
+    @Test
+    @DisplayName("Una mascota cuyo propietario no tiene identificador no puede tener citas")
+    void agendarCita_propietarioSinId_lanzaError() {
+        propietario.setId(null);
+        when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
+
+        assertThrows(IllegalArgumentException.class, () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
+
+        verifyNoInteractions(autorizacionService);
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("No se puede agendar una cita para la mascota de otro cliente")
+    void agendarCita_mascotaDeOtroCliente_lanzaAccesoDenegado() {
+        when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
+        doThrow(new AccessDeniedException("Acceso denegado"))
+                .when(autorizacionService).verificarPropietarioOAdmin(3L);
+
+        assertThrows(AccessDeniedException.class, () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
+
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("El estado se acepta sin importar mayusculas o minusculas")
+    void actualizarEstadoCita_ignoraMayusculas() {
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+        when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals(EstadoCita.COMPLETADA, citaService.actualizarEstadoCita(1L, "completada").getEstado());
+    }
+
+    @Test
+    @DisplayName("Un estado que no existe se rechaza y la cita conserva el suyo")
+    void actualizarEstadoCita_estadoInvalido_lanzaError() {
+        Cita existente = cita(1L, veterinario);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+
+        assertThrows(IllegalArgumentException.class, () -> citaService.actualizarEstadoCita(1L, "Pendiente"));
+
+        assertEquals(EstadoCita.AGENDADA, existente.getEstado());
+        verify(citaRepository, never()).save(any());
     }
 }

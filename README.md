@@ -31,7 +31,7 @@ API REST con Spring Boot 3, Spring Security con autenticación JWT (stateless), 
 
 **Historia del proyecto**
 
-10. [Historial de entregas por semana (2 a 5)](#10-historial-de-entregas-por-semana)
+10. [Historial de entregas por semana (2 a 6)](#10-historial-de-entregas-por-semana)
 
 ## 1. Requisitos
 
@@ -172,13 +172,13 @@ $env:JWT_SECRET = [Convert]::ToBase64String([byte[]](1..48 | ForEach-Object { Ge
 | Qué ejecutar | Comando |
 |---|---|
 | Suite completa con comprobación de cobertura (recomendado) | `.\mvnw.cmd clean verify` |
-| Suite completa sin comprobación de cobertura | `.\mvnw.cmd test` |
-| Solo la Semana 3 (seguridad) | `.\mvnw.cmd test "-Dtest=PreAuthorizeTest,AmenazasComunesTest,InyeccionSqlRepositorioTest,MonitoreoSeguridadTest,ActividadSospechosaServiceTest"` |
-| Subconjunto de seguridad (autorización, JWT y bloqueo) | `.\mvnw.cmd test "-Dtest=*SecurityTest,AutorizacionServiceTest,Jwt*Test,SecurityConfigHttpTest,LoginAttemptServiceTest,AuthLockoutTest"` |
+| Solo pruebas unitarias aisladas (Surefire) | `.\mvnw.cmd test` |
+| Pruebas de seguridad e integración (incluidas en la suite completa) | `.\mvnw.cmd clean verify` |
+| Pruebas unitarias de seguridad | `.\mvnw.cmd test "-Dtest=*SecurityTest,AutorizacionServiceTest,Jwt*Test,LoginAttemptServiceTest"` |
 | Solo la Semana 4 (ventas y usuarios, sin contexto de Spring) | `.\mvnw.cmd test "-Dtest=VentaServiceImplTest,UsuarioServiceImplTest,UsuarioTest,VentaControllerTest"` |
 | Solo la Semana 5 (unitarias con Mockito y validación de datos) | `.\mvnw.cmd test "-Dtest=CitaServiceImplTest,MascotaServiceImplTest,UsuarioServiceImplTest,UsuarioDatosValidosTest,MascotaRequestValidacionTest"` |
 
-El informe de cobertura queda en `target/site/jacoco/index.html`.
+Después de ejecutar `clean verify`, el informe consolidado de cobertura queda en `target/site/jacoco/index.html`.
 
 ### 6.2 Cobertura con JaCoCo
 
@@ -194,7 +194,7 @@ La regla no implica que todo el proyecto alcance ese porcentaje: solo controla l
 
 ### 6.3 Integración continua
 
-El flujo `.github/workflows/pruebas-backend.yml` (GitHub Actions) ejecuta `mvnw clean verify` en cada `push` y en cada pull request hacia `main` o hacia ramas que empiezan con `Semana` o `semana`. Genera un `JWT_SECRET` temporal en cada ejecución y publica como artefactos los reportes de JaCoCo y de Surefire. Si una prueba falla o la cobertura baja de 80 %, el check queda en rojo.
+El flujo `.github/workflows/pruebas-backend.yml` (GitHub Actions) ejecuta `mvnw clean verify` en cada `push` y en cada pull request hacia `main` o hacia ramas que empiezan con `Semana` o `semana`. Genera un `JWT_SECRET` temporal en cada ejecución y publica como artefactos los reportes de JaCoCo, Surefire y Failsafe. Si una prueba falla o la cobertura baja de 80 %, el check queda en rojo.
 
 ### 6.4 Qué comprueba cada grupo de pruebas (por semana)
 
@@ -239,6 +239,17 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 |Capa web (MockMvc con @WebMvcTest y standaloneSetup)| `UsuarioControllerTest`, `VentaControllerSeguridadTest`, `VentaControllerTest` | Verificación de respuestas HTTP y permisos de usuarios y ventas. Las pruebas con @WebMvcTest comprueban autorizaciones mediante Spring Security, mientras que standaloneSetup verifica respuestas del controlador con servicios simulados|
 | Entidades | `RelacionesBidireccionalesTest` | `toString`, `equals` y `hashCode` sin recursión infinita en relaciones bidireccionales |
 
+
+**Semana 6: pruebas funcionales, integracion y seguridad**
+
+| Clase o grupo | Validacion |
+|---|---|
+| `EstadoCitaTest` | Estados permitidos, conversion JPA, contrato JSON y rechazo de valores invalidos |
+| `CitaAgendamientoIntegrationTest` | Disponibilidad, cancelacion con historial, reagendamiento, concurrencia y reactivacion |
+| `ExpedienteMedicoServiceImplSecurityTest` | Datos clinicos, relaciones, consultas, eliminacion, identidad y rol del veterinario |
+| `MascotaServiceImplTest` y `MascotaRepositoryRelacionIntegrationTest` | Propietario registrado y persistencia de relaciones con citas y expedientes |
+| `CitaControllerTest`, `MascotaControllerTest` y `ExpedienteMedicoControllerTest` | Respuestas HTTP, validacion de datos y restricciones de acceso con Spring Security |
+
 ### 6.5 Evolución de la suite
 
 | Semana | Pruebas automáticas | Resultado |
@@ -247,6 +258,7 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | 3 | 97 | Sin fallos, errores ni omitidas; `BUILD SUCCESS` |
 | 4 | 133 (36 adicionales) | `verify` con `BUILD SUCCESS` y `All coverage checks have been met`; líneas cubiertas: `VentaServiceImpl` 98,0 % (49/50) y `UsuarioServiceImpl` 100,0 % (19/19); ramas: 96,4 % y 100,0 % |
 | 5 | 231 (98 adicionales) | 0 fallos, 0 errores y 0 omitidas; `verify` con `BUILD SUCCESS` y `All coverage checks have been met`. Líneas cubiertas: `CitaServiceImpl` 100 % (82/82), `MascotaServiceImpl` 100 % (33/33), `UsuarioServiceImpl` 100 % (19/19), `VentaServiceImpl` 98,0 % (49/50), `UsuarioController` 100 % (20/20) y `VentaController` 100 % (10/10). Ramas: 89 %, 75 %, 100 %, 96 % y sin ramas en los dos controladores |
+| 6 | 295 (64 adicionales) | 184 unitarias y 111 de integracion; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 
 ## 7. Pruebas manuales en Postman
 
@@ -410,9 +422,9 @@ WARN CUENTA_BLOQUEADA usuario=otro.cliente@petsalud.cl ip=127.0.0.1 minutos=5 mo
 ## 9. Limitaciones conocidas y mejoras planificadas
 
 - **CSRF desactivado:** la credencial viaja solo en el header `Authorization`, que el navegador no agrega por su cuenta, y la API no usa cookies ni sesión. Se complementa con CORS restringido a `cors.allowed-origins`. Si algún día el token se guarda en una cookie, hay que reactivar CSRF.
-- **Citas (estado y quién agenda):** el estado de una cita solo se valida como texto (letras, 3 a 20 caracteres), no contra una lista cerrada. El veterinario asignado se valida contra su rol (desde la Semana 5), pero el veterinario tampoco agenda citas: las agenda el cliente o el ADMIN.
+- **Citas (estado y permisos):** `EstadoCita` restringe los valores a Agendada, Cancelada y Completada, conservando su representacion en JSON y mediante el conversor JPA. Las citas son agendadas por el CLIENTE propietario o el ADMIN.
 - **Citas (disponibilidad):** la disponibilidad compara la fecha y hora exactas; el modelo no registra la duración de una cita.
-- **Citas (cancelación):** `cancelarCita()` elimina el registro mediante `deleteById`; en cambio, una cita que cambia al estado `Cancelada` mediante `actualizarEstadoCita()` permanece registrada y no bloquea el horario. Por tanto, el endpoint DELETE no conserva el historial de esa cita.
+- **Citas (cancelacion):** desde la Semana 6, `cancelarCita()` conserva el registro con estado Cancelada y libera el horario. La reactivacion se rechaza si el horario esta ocupado.
 - **JWT sin revocación ni refresh:** un token es válido hasta que expira (15 minutos); no hay lista de tokens revocados ni token de refresco.
 - **Bloqueo en memoria:** el contador de intentos fallidos no se comparte entre varias instancias ni sobrevive a un reinicio. La combinación de correo + IP reduce el riesgo de bloqueo provocado desde otra IP, pero un atacante puede distribuir intentos entre distintas IP. Detrás de un proxy, debe configurarse correctamente la identificación de la IP del cliente.
 - **Monitoreo en memoria:** el conteo de solicitudes por IP también vive en memoria. En producción, el archivo `logs/petsalud.log` debería enviarse a un sistema de monitoreo (IDS/IPS o SIEM).
@@ -421,7 +433,7 @@ WARN CUENTA_BLOQUEADA usuario=otro.cliente@petsalud.cl ip=127.0.0.1 minutos=5 mo
 
 ### Mejoras planificadas
 
-Para la evaluación sumativa, como sugirió el profesor: control de concurrencia con `@Version` en `Producto` y una prueba de integración con dos ventas simultáneas del último producto. El mismo riesgo existe al agendar dos citas al mismo veterinario a la misma hora; ahí se resolvería con un índice único (veterinario, fecha y hora).
+Como mejora futura, evaluar `@Version` en `Producto` y probar dos ventas simultaneas del ultimo producto. La concurrencia de citas ya se aborda mediante bloqueo pesimista y transacciones; se valido sobre H2 y queda pendiente su comprobacion en MySQL real.
 
 ## 10. Historial de entregas por semana
 
@@ -477,3 +489,93 @@ Herramientas: JUnit 5, Mockito (ambas incluidas en `spring-boot-starter-test`, v
 | PUT de un usuario inexistente respondía 400 | Responde 404, igual que GET. `RecursoNoEncontradoException` extiende `IllegalArgumentException` y el manejador global la traduce a 404 | `RecursoNoEncontradoException`, `GlobalExceptionHandler`, `UsuarioServiceImpl` |
 | `StackOverflowError` en `toString` y `hashCode` de usuarios con mascotas (Lombok `@Data` en relaciones bidireccionales) | Listas inversas fuera de `toString`, `equals` y `hashCode`; la contraseña tampoco aparece en `toString` | `Usuario`, `Mascota`, `RelacionesBidireccionalesTest` |
 | Integración continua | GitHub Actions ejecuta `mvnw verify` en cada push y pull request y publica los reportes | `.github/workflows/pruebas-backend.yml` |
+
+### Semana 6: pruebas unitarias e integracion
+
+Aportes de la rama `Semana6_Monica_PruebasUnitarias`:
+
+- Separacion de pruebas unitarias mediante Surefire y de integracion mediante Failsafe, utilizando `@Tag("integration")`.
+- Aplicacion de TDD: fase RED y GREEN para corregir la eliminacion del historial al cancelar citas.
+- Implementacion de `EstadoCita` con compatibilidad de representacion JPA y JSON.
+- Bloqueo pesimista y transacciones para prevenir reservas simultaneas y reactivaciones en horarios ocupados.
+- Validacion del rol VETERINARIO al registrar expedientes medicos.
+- Ampliacion de pruebas funcionales, relaciones JPA y seguridad HTTP de citas, mascotas y expedientes.
+
+#### Resultados parciales de Monica verificados el 28 de noviembre de 2026
+
+| Clase | Instrucciones | Lineas | Ramas |
+|---|---:|---:|---:|
+| CitaServiceImpl | 97.75 % | 98.94 % | 85.14 % |
+| ExpedienteMedicoServiceImpl | 100 % | 100 % | 100 % |
+| MascotaServiceImpl | 100 % | 100 % | 100 % |
+| VentaServiceImpl | 95.50 % | 98.00 % | 96.43 % |
+| UsuarioServiceImpl | 100 % | 100 % | 100 % |
+| CitaController | 100 % | 100 % | N/A |
+| ExpedienteMedicoController | 100 % | 100 % | N/A |
+| MascotaController | 100 % | 100 % | N/A |
+| VentaController | 100 % | 100 % | N/A |
+| UsuarioController | 100 % | 100 % | N/A |
+| AuthController | 92.52 % | 93.55 % | 66.67 % |
+
+Resultado local: **274 pruebas aprobadas**, sin fallos, errores ni omisiones. Cobertura general: 81.32 % de lineas (640 de 787).
+
+Las pruebas de integracion utilizan H2; las pruebas HTTP utilizan MockMvc y servicios simulados. La validacion de concurrencia en MySQL real queda pendiente.
+
+### Semana 6: falso negativo en ventas (rama `semana6-jorge-ventas`)
+
+`VentaServiceImpl` tenía 98 % de líneas y 96 % de ramas cubiertas, y aun así tenía dos defectos que ninguna prueba detectaba. Aparecieron al ejecutar el servicio contra H2, sin mocks. Las 6 pruebas que describen los defectos se vieron fallar con el código anterior antes de corregirlo.
+
+| Hallazgo | Por qué no fallaba ninguna prueba | Corrección |
+|---|---|---|
+| Comprar dos veces el mismo producto (`[10, 10]`) respondía "Algunos productos no fueron encontrados" | `findAllById` devuelve un producto por ID, pero en `VentaServiceImplTest` el mock devolvía lo que la prueba le indicaba | Cada ID repetido es una unidad: se valida y descuenta el stock y el total se calcula por unidades |
+| Se guardaba una venta sin productos con total 0 | No había caso con lista vacía | La lista vacía o nula responde 400 |
+
+Pruebas: 5 nuevas en `VentaServiceImplTest` (4 de los defectos, con el mock imitando a JPA, y 1 que protege la validación de productos inexistentes) y 2 en `VentaUnidadesIntegrationTest` (`@Tag("integration")`, H2). `VentaServiceImpl` queda con 65 de 65 líneas. Resultado local con la rama de Mónica como base: **281 pruebas** (175 unitarias y 106 de integración), sin fallos, y umbrales de JaCoCo cumplidos.
+
+### Semana 6: resultados consolidados del equipo
+
+Version grupal validada localmente el 29 de noviembre de 2026 mediante `.\mvnw.cmd clean verify`.
+
+- Monica: separacion de pruebas, TDD de cancelacion, enum compatible con JPA y JSON, concurrencia mediante bloqueo pesimista, pruebas funcionales y HTTP.
+- Gabriela: validacion de expedientes completos, pruebas unitarias complementarias de citas y expedientes, consistencia de mascotas y prueba HTTP de registros incompletos.
+- Jorge: correccion de ventas vacias y unidades repetidas, con cinco pruebas unitarias y dos de integracion.
+- Ajustes de integracion: rechazo de identificadores nulos en ventas y autenticacion JWT parametrizada para CLIENTE, VETERINARIO y ADMIN.
+
+Documentacion de los ciclos originales de TDD y su contextualizacion grupal: [TDD Semana 6](docs/semana6/TDD_ciclos.md).
+
+#### Resultados finales
+
+| Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias - Surefire | 184 | 0 | 0 | 0 |
+| Integracion - Failsafe | 111 | 0 | 0 | 0 |
+| **Total** | **295** | **0** | **0** | **0** |
+
+**BUILD SUCCESS. All coverage checks have been met.**
+
+#### Cobertura consolidada
+
+
+| Clase | Instrucciones | Lineas | Ramas |
+|---|---:|---:|---:|
+| CitaServiceImpl | 97.75 % | 98.94 % | 86.49 % |
+| ExpedienteMedicoServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| MascotaServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| VentaServiceImpl | 98.46 % | 100.00 % | 100.00 % |
+| UsuarioServiceImpl | 100.00 % | 100.00 % | 100.00 % |
+| CitaController | 100.00 % | 100.00 % | N/A |
+| ExpedienteMedicoController | 100.00 % | 100.00 % | N/A |
+| MascotaController | 100.00 % | 100.00 % | N/A |
+| VentaController | 100.00 % | 100.00 % | N/A |
+| UsuarioController | 100.00 % | 100.00 % | N/A |
+| AuthController | 92.52 % | 93.55 % | 66.67 % |
+
+Cobertura general: instrucciones 83.20 %, lineas 82.06 % y ramas 79.37 %.
+
+#### Autenticacion y autorizacion
+
+JwtLoginFlowTest comprueba el inicio de sesion con correo y clave, la generacion y validacion de JWT y el acceso protegido: CLIENTE obtiene 403; VETERINARIO y ADMIN obtienen 200. Los tres roles inician sesion correctamente. Se utiliza Spring Security real con usuarios simulados mediante Mockito.
+
+#### Alcance y limitaciones
+
+Las pruebas de persistencia y concurrencia se ejecutan sobre H2. Las pruebas HTTP utilizan MockMvc. Queda pendiente validar la concurrencia sobre MySQL real y evaluar el control de concurrencia de ventas mediante @Version. El umbral automatico de JaCoCo corresponde a las clases configuradas en pom.xml, no a la totalidad del proyecto.
