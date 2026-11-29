@@ -57,6 +57,10 @@ public class VentaServiceImpl implements VentaService {
 
         // Semana 6: cada ID repetido es una unidad mas del mismo producto. findAllById devuelve
         // un solo producto por ID, asi que se consulta cada ID una vez y se cuentan las unidades.
+        if (productosIds.stream().anyMatch(id -> id == null)) {
+            throw new IllegalArgumentException("Los identificadores de productos no pueden ser nulos");
+        }
+
         Map<Long, Long> unidadesPorProducto = productosIds.stream()
                 .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
 

@@ -413,4 +413,16 @@ class VentaServiceImplTest {
         assertEquals("La venta debe incluir al menos un producto", error.getMessage());
         verify(ventaRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Una venta con identificadores nulos se rechaza sin consultar productos")
+    void realizarVenta_identificadorNulo_lanzaError() {
+        simularUsuario();
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(1L, java.util.Arrays.asList(10L, null, 20L)));
+        assertEquals("Los identificadores de productos no pueden ser nulos", error.getMessage());
+        verify(productoRepository, never()).findAllById(any());
+        verify(productoRepository, never()).save(any());
+        verify(ventaRepository, never()).save(any());
+    }
 }
