@@ -1,32 +1,31 @@
-> **Nota de integración grupal:** Este documento conserva los ciclos TDD originales desarrollados por Gabriela en las ramas `Semana6_pruebasTDD_rojo` y `Semana6_pruebasTDD_verde`. La implementación consolidada mantiene los objetivos de estos ciclos, aunque utiliza soluciones técnicas diferentes en algunos casos.
+# TDD y pruebas de regresión — Semana 6
 
-# TDD en la Semana 6: ciclos rojo, verde y refactor
+Durante esta semana utilizamos las pruebas automatizadas para identificar defectos, corregir comportamientos y comprobar que las mejoras no afectaran las funcionalidades existentes.
 
-En cada ciclo primero se escribió la prueba (que debía fallar), después se hizo la implementación mínima para que pasara, y al final se limpió el código sin cambiar el comportamiento.
+La siguiente tabla presenta las pruebas y soluciones que forman parte de la versión consolidada del proyecto.
 
-| Ciclo | Rojo: prueba escrita primero | Verde: implementación mínima | Refactor |
-|---|---|---|---|
-| 1. Estados cerrados | `EstadoCitaTest`: acepta `Agendada`, `cancelada` o `" Completada "`; rechaza `Pendiente`, vacío y nulo | `EstadoCita.desdeTexto` | Se eliminan las constantes de texto (`"Agendada"`, `"Cancelada"`) de `CitaServiceImpl` |
-| 2. Cancelar por estado | `CitaServiceImplTest.cancelarCita_propietario_cambiaElEstadoYConservaElRegistro` y `CitaCancelacionIntegrationTest` ("cancelo y reagendo en el mismo horario") | `cancelarCita`: `setEstado(CANCELADA)` y `save`, sin `deleteById` | Las pruebas de error de cancelación pasan a verificar que no se guarda nada |
-| 3. Restricción de horario | `CitaRestriccionHorarioIntegrationTest` y `CitaServiceImplTest.agendarCita_choqueDeHorarioEnLaBase_lanzaError` | `Cita.horarioActivo` (columna única, nula si la cita está cancelada) y `guardarSinChoqueDeHorario` | El mismo método protege el agendamiento y la reactivación de una cita |
-| 4. Expediente completo | `ExpedienteMedicoServiceImplTest`: faltan descripción, diagnóstico o tratamiento; el firmante no es veterinario | `validarRegistroCompleto` y la comprobación de rol en `ExpedienteMedicoServiceImpl` | `ExpedienteMedicoServiceImplSecurityTest` usa un registro completo y un veterinario con rol |
+| Escenario | Pruebas implementadas | Solución |
+|---|---|---|
+| Estados de citas | `EstadoCitaTest` y `CitaServiceImplTest` | Enum EstadoCita, conversor JPA, compatibilidad JSON y rechazo de estados inválidos. |
+| Cancelación de citas | `CitaServiceImplTest.cancelarCita_propietario_conservaHistorial` y `CitaAgendamientoIntegrationTest` | Cambio de estado a CANCELADA, conservación del historial y liberación del horario. |
+| Concurrencia de citas | `CitaAgendamientoIntegrationTest` | Bloqueo pesimista, transacciones READ_COMMITTED y validación de disponibilidad al agendar o reactivar citas. |
+| Expedientes médicos completos | `ExpedienteMedicoServiceImplSecurityTest` y `ExpedienteMedicoControllerTest` | Validación de descripción, diagnóstico, tratamiento y rol del veterinario. |
+| Consistencia de mascotas | `MascotaConsistenciaIntegrationTest` | Verificación de que las citas y expedientes correspondan a la mascota consultada. |
+| Defectos en ventas | `VentaServiceImplTest` y `VentaUnidadesIntegrationTest` | Validación de ventas vacías, unidades repetidas, existencias e identificadores nulos. |
 
-## Cómo reproducir el rojo y el verde
+## Aplicación de TDD
 
-1. Crear la rama: `git checkout -b semana6-tdd`.
-2. **Rojo.** Copiar el contenido del paquete `rojo` sobre el proyecto y ejecutar `.\mvnw.cmd test`. Fallan las pruebas nuevas de `EstadoCitaTest`, `CitaServiceImplTest` y `ExpedienteMedicoServiceImplTest`. Con `.\mvnw.cmd verify` también fallan las de `CitaCancelacionIntegrationTest` y `CitaRestriccionHorarioIntegrationTest`. Guardar la captura y hacer el commit `TDD rojo: pruebas de la semana 6`.
-3. **Verde.** Copiar el contenido del paquete `verde` y ejecutar `.\mvnw.cmd clean verify`. Debe terminar en `BUILD SUCCESS`. Guardar la captura y hacer el commit `TDD verde: implementación mínima`.
-4. **Refactor.** Cualquier limpieza posterior va en un tercer commit, con la suite en verde.
+En la cancelación de citas aplicamos las fases RED y GREEN. Inicialmente, la prueba falló porque el servicio eliminaba el registro en lugar de conservarlo. Posteriormente, modificamos el comportamiento para actualizar su estado y guardar la cita, comprobando que la prueba finalizara correctamente.
 
-Los commits quedan en el historial de GitHub como evidencia del ciclo.
+Las ramas `Semana6_pruebasTDD_rojo` y `Semana6_pruebasTDD_verde` conservan los ciclos explorados durante el desarrollo. Algunas soluciones fueron adaptadas durante la integración grupal.
 
-## Integración final del equipo
+Las pruebas de regresión de ventas también permitieron detectar defectos que no habían sido identificados anteriormente, pese a la elevada cobertura del servicio.
 
-- Estados: enum EstadoCita con conversor JPA y compatibilidad JSON.
-- Cancelación: cambio de estado sin eliminar el historial, con evidencia RED y GREEN del trabajo de Mónica.
-- Concurrencia: bloqueo pesimista y pruebas de integración de solicitudes simultáneas y reactivación en horario ocupado.
-- Expedientes: validación de registros completos aportada por Gabriela, con pruebas unitarias y HTTP complementarias.
-- Mascotas y citas: incorporación de pruebas complementarias de consistencia, validación y autorización aportadas por Gabriela.
-- Venta: corrección de unidades repetidas y ventas vacías aportada por Jorge, con pruebas unitarias y de integración. Se añade la validación de identificadores nulos.
+## Ejecución y resultados
 
-Los resultados definitivos corresponden a la ejecución consolidada de la rama de integración, no a la suma de ejecuciones parciales.
+- Pruebas unitarias: `.\mvnw.cmd test`
+- Suite completa y cobertura: `.\mvnw.cmd clean verify`
+
+La versión consolidada obtuvo 184 pruebas unitarias y 111 pruebas de integración, alcanzando un total de 295 pruebas aprobadas, sin fallos, errores ni omisiones y cumpliendo los umbrales de cobertura de JaCoCo.
+
+Las pruebas de persistencia y concurrencia se realizaron sobre H2. La validación de concurrencia sobre MySQL real se mantiene como una recomendación de mejora.
