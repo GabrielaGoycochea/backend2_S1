@@ -424,4 +424,51 @@ class CitaServiceImplTest {
         assertThrows(AccessDeniedException.class, () -> citaService.listarCitasEntreFechas(fecha, fecha.plusDays(1)));
         verify(citaRepository, never()).findByFechaHoraBetween(any(), any());
     }
+
+    @Test
+    @DisplayName("Una mascota cuyo propietario no tiene identificador no puede tener citas")
+    void agendarCita_propietarioSinId_lanzaError() {
+        propietario.setId(null);
+        when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
+
+        assertThrows(IllegalArgumentException.class, () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
+
+        verifyNoInteractions(autorizacionService);
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("No se puede agendar una cita para la mascota de otro cliente")
+    void agendarCita_mascotaDeOtroCliente_lanzaAccesoDenegado() {
+        when(mascotaRepository.findById(1L)).thenReturn(Optional.of(mascota));
+        doThrow(new AccessDeniedException("Acceso denegado"))
+                .when(autorizacionService).verificarPropietarioOAdmin(3L);
+
+        assertThrows(AccessDeniedException.class, () -> citaService.agendarCita(1L, 5L, fecha, "Control"));
+
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("El estado se acepta sin importar mayusculas o minusculas")
+    void actualizarEstadoCita_ignoraMayusculas() {
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(cita(1L, veterinario)));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+        when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals(EstadoCita.COMPLETADA, citaService.actualizarEstadoCita(1L, "completada").getEstado());
+    }
+
+    @Test
+    @DisplayName("Un estado que no existe se rechaza y la cita conserva el suyo")
+    void actualizarEstadoCita_estadoInvalido_lanzaError() {
+        Cita existente = cita(1L, veterinario);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+
+        assertThrows(IllegalArgumentException.class, () -> citaService.actualizarEstadoCita(1L, "Pendiente"));
+
+        assertEquals(EstadoCita.AGENDADA, existente.getEstado());
+        verify(citaRepository, never()).save(any());
+    }
 }
