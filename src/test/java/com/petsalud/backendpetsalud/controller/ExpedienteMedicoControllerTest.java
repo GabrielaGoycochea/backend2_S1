@@ -4,6 +4,7 @@ import com.petsalud.backendpetsalud.entity.ExpedienteMedico;
 import com.petsalud.backendpetsalud.security.*;
 import com.petsalud.backendpetsalud.service.ExpedienteMedicoService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -88,5 +89,19 @@ class ExpedienteMedicoControllerTest {
     void solicitudSinAutenticacion_responde401() throws Exception {
         mvc.perform(get(API + "/1")).andExpect(status().isUnauthorized());
         verifyNoInteractions(expedienteMedicoService);
+    }
+
+    @Test
+    @WithMockUser(authorities = "VETERINARIO")
+    @DisplayName("Un registro incompleto rechazado por el servicio responde 400")
+    void agregarRegistro_incompleto_responde400() throws Exception {
+        when(expedienteMedicoService.agregarRegistro(anyLong(), anyLong(), any()))
+                .thenThrow(new IllegalArgumentException("El registro medico esta incompleto"));
+
+        mvc.perform(post("/api/expedientes").param("mascotaId", "1").param("veterinarioId", "5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"descripcion\":\"Control anual\"}"))
+                .andExpect(status().isBadRequest());
+        verify(expedienteMedicoService).agregarRegistro(eq(1L), eq(5L), any(ExpedienteMedico.class));
     }
 }
