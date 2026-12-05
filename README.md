@@ -400,7 +400,7 @@ En la primera ejecución se crean la mascota y el expediente (24 solicitudes, 35
 
 ### Documentación OpenAPI y Swagger (Semana 7)
 
-La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT.
+La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT. También se documentó `POST /api/auth/login`, el punto de partida para obtener el token.
 
 Con la aplicación iniciada según la sección 3, están disponibles:
 
@@ -418,6 +418,16 @@ Con la aplicación iniciada según la sección 3, están disponibles:
 5. Comprobar el código HTTP y el cuerpo de respuesta.
 
 El acceso a la documentación es público, pero las operaciones protegidas mantienen las reglas de autenticación, roles y propiedad de los recursos.
+
+#### Mantener la documentación al día
+
+La documentación vive en las anotaciones de los controladores y de los DTO; el archivo `openapi.json` es solo una copia exportada. `OpenApiContratoIntegrationTest` falla si el login, las citas o las mascotas pierden su resumen, descripción o respuestas, o si `openapi.json` lista operaciones distintas a las de la API. Para volver a exportarlo, con la aplicación iniciada:
+
+```powershell
+Invoke-WebRequest -Uri http://localhost:8080/v3/api-docs -OutFile openapi.json
+```
+
+Para ejecutar solo esa prueba (necesita H2, no MySQL): `.\mvnw.cmd verify "-Dit.test=OpenApiContratoIntegrationTest" "-Djacoco.skip=true"`.
 
 #### Exportación e importación en Postman
 
@@ -633,6 +643,9 @@ Aportes de la rama `Semana7_Monica_OpenAPI`:
 | Documentación de mascotas | Cinco endpoints documentados en `MascotaController` y esquemas en `MascotaRequest` |
 | Documentación de citas | Siete endpoints documentados en `CitaController` |
 | Seguridad | Esquema JWT `bearerAuth` y acceso a la documentación mediante `SecurityConfig`, conservando las reglas de autorización existentes |
+| Documentación del login | `POST /api/auth/login` con ejemplo de solicitud y respuestas 200, 400, 401 y 429 (con el header `Retry-After`) |
+| Esquema de errores reutilizable | `ErrorRespuesta` en `components`, usado por los errores 400 de citas, mascotas y login |
+| Prueba de contrato | `OpenApiContratoIntegrationTest` (4 pruebas de integración): documentación completa de login, citas y mascotas, y `openapi.json` sincronizado con la API |
 | Validación en Swagger UI | 12 de 12 endpoints asignados comprobados |
 | Exportación OpenAPI | Archivo `openapi.json` |
 | Validación en Postman | Importación de OpenAPI y comprobación de los 12 endpoints asignados |
@@ -663,3 +676,5 @@ Validación local del 4 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`.
 Cobertura general: 78.83 % de instrucciones y 77.45 % de líneas. Las seis clases sujetas al umbral obligatorio de JaCoCo cumplen el mínimo establecido.
 
 Se mantienen las 295 pruebas automatizadas aprobadas, las reglas de cobertura y la integración continua de las semanas anteriores.
+
+> Esta tabla corresponde a la ejecución anterior a la documentación del login y a `OpenApiContratoIntegrationTest` (4 pruebas más de integración). Los totales se actualizan al volver a ejecutar `.\mvnw.cmd clean verify`.
