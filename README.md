@@ -31,7 +31,7 @@ API REST con Spring Boot 3, Spring Security con autenticación JWT (stateless), 
 
 **Historia del proyecto**
 
-10. [Historial de entregas por semana (2 a 6)](#10-historial-de-entregas-por-semana)
+10. [Historial de entregas por semana (2 a 7)](#10-historial-de-entregas-por-semana)
 
 ## 1. Requisitos
 
@@ -259,6 +259,7 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | 4 | 133 (36 adicionales) | `verify` con `BUILD SUCCESS` y `All coverage checks have been met`; líneas cubiertas: `VentaServiceImpl` 98,0 % (49/50) y `UsuarioServiceImpl` 100,0 % (19/19); ramas: 96,4 % y 100,0 % |
 | 5 | 231 (98 adicionales) | 0 fallos, 0 errores y 0 omitidas; `verify` con `BUILD SUCCESS` y `All coverage checks have been met`. Líneas cubiertas: `CitaServiceImpl` 100 % (82/82), `MascotaServiceImpl` 100 % (33/33), `UsuarioServiceImpl` 100 % (19/19), `VentaServiceImpl` 98,0 % (49/50), `UsuarioController` 100 % (20/20) y `VentaController` 100 % (10/10). Ramas: 89 %, 75 %, 100 %, 96 % y sin ramas en los dos controladores |
 | 6 | 295 (64 adicionales) | 184 unitarias y 111 de integracion; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
+| 7 | 295 | 184 unitarias y 111 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 
 ## 7. Pruebas manuales en Postman
 
@@ -396,6 +397,48 @@ En la primera ejecución se crean la mascota y el expediente (24 solicitudes, 35
 | 03 - CSRF | Cookie sin Bearer, login sin `Set-Cookie` y preflight CORS desde otro sitio | 401, sin cookie y 403 |
 | 04 - Roles con @PreAuthorize | Cliente envía notificación, veterinario elimina expediente, gerente envía notificación | 403, 403 y 200 |
 | 05 - Monitoreo | JWT con la firma alterada | 401 y `JWT_INVALIDO` en el log |
+
+### Documentación OpenAPI y Swagger (Semana 7)
+
+La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT.
+
+Con la aplicación iniciada según la sección 3, están disponibles:
+
+| Recurso | Dirección |
+|---|---|
+| Swagger UI | http://localhost:8080/swagger-ui/index.html |
+| Especificación OpenAPI JSON | http://localhost:8080/v3/api-docs |
+
+#### Autenticación en Swagger UI
+
+1. Iniciar sesión mediante `POST /api/auth/login` con un usuario de prueba.
+2. Copiar el JWT obtenido.
+3. En Swagger UI, seleccionar **Authorize** e ingresar el token sin el prefijo `Bearer`.
+4. Seleccionar la operación, presionar **Try it out**, completar los datos y ejecutar mediante **Execute**.
+5. Comprobar el código HTTP y el cuerpo de respuesta.
+
+El acceso a la documentación es público, pero las operaciones protegidas mantienen las reglas de autenticación, roles y propiedad de los recursos.
+
+#### Exportación e importación en Postman
+
+Archivos disponibles en el repositorio:
+
+- [Especificación OpenAPI JSON](openapi.json).
+- [Colección Postman Semana 7](postman/PetSalud_Semana7_OpenAPI.postman_collection.json).
+
+La especificación contiene la API completa, con 28 rutas. La colección importada contiene 43 solicitudes; la validación funcional de esta semana comprende los 12 endpoints asignados de mascotas y citas.
+
+Para utilizar la colección:
+
+1. Importar el archivo JSON de la colección mediante **Import** en Postman.
+2. Verificar la variable `baseUrl`, configurada inicialmente como `http://localhost:8080`.
+3. Obtener un JWT mediante el endpoint de login y configurar localmente `bearerToken`.
+4. Seleccionar el endpoint, completar sus parámetros y cuerpo cuando corresponda y ejecutar la solicitud.
+5. Cambiar el JWT cuando se requiera otro rol.
+
+Las variables `bearerToken` y `passwordPrueba` se distribuyen vacías. Esta última corresponde a la solicitud de registro de usuario.
+
+Utilizar identificadores de recursos existentes en la base de datos local y datos creados exclusivamente para pruebas al realizar actualizaciones o eliminaciones. Las solicitudes requieren distintos roles y condiciones, por lo que no constituyen una secuencia automática de ejecución.
 
 ## 8. Monitoreo de actividad sospechosa (Semana 3)
 
@@ -579,3 +622,44 @@ JwtLoginFlowTest comprueba el inicio de sesion con correo y clave, la generacion
 #### Alcance y limitaciones
 
 Las pruebas de persistencia y concurrencia se ejecutan sobre H2. Las pruebas HTTP utilizan MockMvc. Queda pendiente validar la concurrencia sobre MySQL real y evaluar el control de concurrencia de ventas mediante @Version. El umbral automatico de JaCoCo corresponde a las clases configuradas en pom.xml, no a la totalidad del proyecto.
+
+### Semana 7: documentación OpenAPI y Swagger
+
+Aportes de la rama `Semana7_Monica_OpenAPI`:
+
+| Requerimiento | Implementación |
+|---|---|
+| Configuración de OpenAPI | Springdoc OpenAPI 2.6.0 en `pom.xml` y configuración general en `OpenApiConfig` |
+| Documentación de mascotas | Cinco endpoints documentados en `MascotaController` y esquemas en `MascotaRequest` |
+| Documentación de citas | Siete endpoints documentados en `CitaController` |
+| Seguridad | Esquema JWT `bearerAuth` y acceso a la documentación mediante `SecurityConfig`, conservando las reglas de autorización existentes |
+| Validación en Swagger UI | 12 de 12 endpoints asignados comprobados |
+| Exportación OpenAPI | Archivo `openapi.json` |
+| Validación en Postman | Importación de OpenAPI y comprobación de los 12 endpoints asignados |
+
+#### Pruebas de regresión
+
+Validación local del 4 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`.
+
+| Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias - Surefire | 184 | 0 | 0 | 0 |
+| Integración - Failsafe | 111 | 0 | 0 | 0 |
+| **Total** | **295** | **0** | **0** | **0** |
+
+**BUILD SUCCESS. All coverage checks have been met.**
+
+#### Cobertura de líneas
+
+| Clase | Cobertura | Mínimo exigido |
+|---|---:|---:|
+| VentaServiceImpl | 100 % | 80 % |
+| UsuarioServiceImpl | 100 % | 80 % |
+| CitaServiceImpl | 98.94 % | 80 % |
+| MascotaServiceImpl | 100 % | 80 % |
+| UsuarioController | 100 % | 80 % |
+| VentaController | 100 % | 80 % |
+
+Cobertura general: 78.83 % de instrucciones y 77.45 % de líneas. Las seis clases sujetas al umbral obligatorio de JaCoCo cumplen el mínimo establecido.
+
+Se mantienen las 295 pruebas automatizadas aprobadas, las reglas de cobertura y la integración continua de las semanas anteriores.
