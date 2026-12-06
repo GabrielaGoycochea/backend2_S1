@@ -259,7 +259,7 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | 4 | 133 (36 adicionales) | `verify` con `BUILD SUCCESS` y `All coverage checks have been met`; líneas cubiertas: `VentaServiceImpl` 98,0 % (49/50) y `UsuarioServiceImpl` 100,0 % (19/19); ramas: 96,4 % y 100,0 % |
 | 5 | 231 (98 adicionales) | 0 fallos, 0 errores y 0 omitidas; `verify` con `BUILD SUCCESS` y `All coverage checks have been met`. Líneas cubiertas: `CitaServiceImpl` 100 % (82/82), `MascotaServiceImpl` 100 % (33/33), `UsuarioServiceImpl` 100 % (19/19), `VentaServiceImpl` 98,0 % (49/50), `UsuarioController` 100 % (20/20) y `VentaController` 100 % (10/10). Ramas: 89 %, 75 %, 100 %, 96 % y sin ramas en los dos controladores |
 | 6 | 295 (64 adicionales) | 184 unitarias y 111 de integracion; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
-| 7 | 295 | 184 unitarias y 111 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
+| 7 | 300 (5 adicionales) | 184 unitarias y 116 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 
 ## 7. Pruebas manuales en Postman
 
@@ -401,6 +401,7 @@ En la primera ejecución se crean la mascota y el expediente (24 solicitudes, 35
 ### Documentación OpenAPI y Swagger (Semana 7)
 
 La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT. También se documentó `POST /api/auth/login`, el punto de partida para obtener el token.
+La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT. También se documentó `POST /api/auth/login`, el punto de partida para obtener el token.
 
 Con la aplicación iniciada según la sección 3, están disponibles:
 
@@ -421,7 +422,7 @@ El acceso a la documentación es público, pero las operaciones protegidas manti
 
 #### Mantener la documentación al día
 
-La documentación vive en las anotaciones de los controladores y de los DTO; el archivo `openapi.json` es solo una copia exportada. `OpenApiContratoIntegrationTest` falla si el login, las citas o las mascotas pierden su resumen, descripción o respuestas, o si `openapi.json` lista operaciones distintas a las de la API. Para volver a exportarlo, con la aplicación iniciada:
+La documentación vive en las anotaciones de los controladores y de los DTO; el archivo `openapi.json` es solo una copia exportada. `OpenApiContratoIntegrationTest` falla si el login, las citas o las mascotas pierden su resumen, descripción o respuestas, o si `openapi.json` no coincide con la API en sus rutas y métodos HTTP. Esa comparación no revisa el resto del contenido de la especificación (descripciones, parámetros, esquemas o ejemplos), por lo que `openapi.json` debe volver a exportarse cada vez que cambie la documentación. Para volver a exportarlo, con la aplicación iniciada:
 
 ```powershell
 Invoke-WebRequest -Uri http://localhost:8080/v3/api-docs -OutFile openapi.json
@@ -645,20 +646,20 @@ Aportes de la rama `Semana7_Monica_OpenAPI`:
 | Seguridad | Esquema JWT `bearerAuth` y acceso a la documentación mediante `SecurityConfig`, conservando las reglas de autorización existentes |
 | Documentación del login | `POST /api/auth/login` con ejemplo de solicitud y respuestas 200, 400, 401 y 429 (con el header `Retry-After`) |
 | Esquema de errores reutilizable | `ErrorRespuesta` en `components`, usado por los errores 400 de citas, mascotas y login |
-| Prueba de contrato | `OpenApiContratoIntegrationTest` (4 pruebas de integración): documentación completa de login, citas y mascotas, y `openapi.json` sincronizado con la API |
+| Prueba de contrato | `OpenApiContratoIntegrationTest` (5 pruebas de integración): la documentación se publica y declara el esquema JWT; el login, las citas y las mascotas conservan resumen, descripción y respuestas; los errores 400 usan `ErrorRespuesta`; y las rutas y los métodos HTTP de `openapi.json` coinciden con los de la API (no se compara el resto del contenido) |
 | Validación en Swagger UI | 12 de 12 endpoints asignados comprobados |
 | Exportación OpenAPI | Archivo `openapi.json` |
 | Validación en Postman | Importación de OpenAPI y comprobación de los 12 endpoints asignados |
 
 #### Pruebas de regresión
 
-Validación local del 4 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`.
+Validación local del 5 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`, con la documentación del login y `OpenApiContratoIntegrationTest` incorporados.
 
 | Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
 |---|---:|---:|---:|---:|
 | Unitarias - Surefire | 184 | 0 | 0 | 0 |
-| Integración - Failsafe | 111 | 0 | 0 | 0 |
-| **Total** | **295** | **0** | **0** | **0** |
+| Integración - Failsafe | 116 | 0 | 0 | 0 |
+| **Total** | **300** | **0** | **0** | **0** |
 
 **BUILD SUCCESS. All coverage checks have been met.**
 
@@ -673,8 +674,6 @@ Validación local del 4 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`.
 | UsuarioController | 100 % | 80 % |
 | VentaController | 100 % | 80 % |
 
-Cobertura general: 78.83 % de instrucciones y 77.45 % de líneas. Las seis clases sujetas al umbral obligatorio de JaCoCo cumplen el mínimo establecido.
+Cobertura general: 82 % de instrucciones y 82,53 % de líneas, sobre 47 clases analizadas. La regla del 80 % se aplica solo a las seis clases de la tabla, no al total del proyecto, y todas la cumplen.
 
-Se mantienen las 295 pruebas automatizadas aprobadas, las reglas de cobertura y la integración continua de las semanas anteriores.
-
-> Esta tabla corresponde a la ejecución anterior a la documentación del login y a `OpenApiContratoIntegrationTest` (4 pruebas más de integración). Los totales se actualizan al volver a ejecutar `.\mvnw.cmd clean verify`.
+Se mantienen todas las pruebas automatizadas de las semanas anteriores, las reglas de cobertura y la integración continua. A las 295 pruebas previas se suman las 5 pruebas de contrato: 300 en total.
