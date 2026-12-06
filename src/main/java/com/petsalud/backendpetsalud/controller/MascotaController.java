@@ -1,6 +1,7 @@
 package com.petsalud.backendpetsalud.controller;
 
 import com.petsalud.backendpetsalud.dto.ErrorAccesoDenegado;
+import com.petsalud.backendpetsalud.dto.ErrorRespuesta;
 import com.petsalud.backendpetsalud.dto.MascotaRequest;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.security.ReglasAcceso;
@@ -37,7 +38,7 @@ public class MascotaController {
     @Operation(summary = "Registrar mascota", description = "Registra una mascota. Permite el acceso al administrador, veterinario o propietario.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Mascota registrada correctamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Mascota.class))),
-        @ApiResponse(responseCode = "400", description = "Datos invalidos o propietario no encontrado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los datos enviados no cumplen las validaciones\",\"campos\":[\"nombre\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Propietario no encontrado\"}")})),
+        @ApiResponse(responseCode = "400", description = "Datos invalidos o propietario no encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los datos enviados no cumplen las validaciones\",\"campos\":[\"nombre\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Propietario no encontrado\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para registrar mascotas de este propietario", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class)))
     })
@@ -52,7 +53,7 @@ public class MascotaController {
     @Operation(summary = "Consultar mascota por ID", description = "Consulta una mascota. Permite el acceso al administrador, veterinario o propietario.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Mascota encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Mascota.class))),
-        @ApiResponse(responseCode = "400", description = "Identificador invalido o mascota sin propietario registrado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"La mascota no tiene un propietario registrado\"}")})),
+        @ApiResponse(responseCode = "400", description = "Identificador invalido o mascota sin propietario registrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"La mascota no tiene un propietario registrado\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para consultar esta mascota", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class))),
         @ApiResponse(responseCode = "404", description = "Mascota no encontrada", content = @Content)
@@ -68,7 +69,7 @@ public class MascotaController {
     @Operation(summary = "Actualizar mascota", description = "Actualiza los datos de una mascota. Solo el administrador o su propietario pueden modificarla.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Mascota actualizada correctamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Mascota.class))),
-        @ApiResponse(responseCode = "400", description = "Datos invalidos o mascota no encontrada", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los datos enviados no cumplen las validaciones\",\"campos\":[\"nombre\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Mascota no encontrada\"}")})),
+        @ApiResponse(responseCode = "400", description = "Datos invalidos o mascota no encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los datos enviados no cumplen las validaciones\",\"campos\":[\"nombre\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Mascota no encontrada\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para actualizar esta mascota", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class)))
     })
@@ -82,7 +83,7 @@ public class MascotaController {
     @Operation(summary = "Eliminar mascota", description = "Elimina una mascota. Solo el administrador o su propietario pueden eliminarla.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Mascota eliminada correctamente", content = @Content),
-        @ApiResponse(responseCode = "400", description = "Identificador invalido o mascota no encontrada", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Mascota no encontrada\"}")})),
+        @ApiResponse(responseCode = "400", description = "Identificador invalido o mascota no encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Mascota no encontrada\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para eliminar esta mascota", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class)))
     })
@@ -96,7 +97,7 @@ public class MascotaController {
     @Operation(summary = "Listar mascotas por propietario", description = "Lista las mascotas de un propietario. Permite el acceso al administrador, veterinario o propietario. Devuelve una lista vacia cuando no existen mascotas asociadas.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Listado de mascotas obtenido correctamente", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Mascota.class)))),
-        @ApiResponse(responseCode = "400", description = "Identificador del propietario con formato invalido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"propietarioId\"]}")})),
+        @ApiResponse(responseCode = "400", description = "Identificador del propietario con formato invalido", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"propietarioId\"]}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para consultar las mascotas de este propietario", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class)))
     })
