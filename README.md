@@ -401,7 +401,6 @@ En la primera ejecución se crean la mascota y el expediente (24 solicitudes, 35
 ### Documentación OpenAPI y Swagger (Semana 7)
 
 La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT. También se documentó `POST /api/auth/login`, el punto de partida para obtener el token.
-La API incorpora Springdoc OpenAPI 2.6.0 y Swagger UI. Se documentaron los 12 endpoints asignados de mascotas y citas, incluyendo operaciones, parámetros, ejemplos, esquemas, respuestas HTTP y autenticación JWT. También se documentó `POST /api/auth/login`, el punto de partida para obtener el token.
 
 Con la aplicación iniciada según la sección 3, están disponibles:
 
@@ -436,20 +435,43 @@ Archivos disponibles en el repositorio:
 
 - [Especificación OpenAPI JSON](openapi.json).
 - [Colección Postman Semana 7](postman/PetSalud_Semana7_OpenAPI.postman_collection.json).
+- [Colección de pruebas de contrato](postman/PetSalud_Semana7_Contrato.postman_collection.json).
 
-La especificación contiene la API completa, con 28 rutas. La colección importada contiene 43 solicitudes; la validación funcional de esta semana comprende los 12 endpoints asignados de mascotas y citas.
+La especificación contiene 28 rutas y 43 operaciones. Se documentaron detalladamente los 12 endpoints asignados de mascotas y citas, además del endpoint de autenticación.
 
-Para utilizar la colección:
+La colección generada desde OpenAPI contiene 43 solicitudes y se distribuye en formato Postman Collection v2.1.
 
-1. Importar el archivo JSON de la colección mediante **Import** en Postman.
-2. Verificar la variable `baseUrl`, configurada inicialmente como `http://localhost:8080`.
-3. Obtener un JWT mediante el endpoint de login y configurar localmente `bearerToken`.
-4. Seleccionar el endpoint, completar sus parámetros y cuerpo cuando corresponda y ejecutar la solicitud.
-5. Cambiar el JWT cuando se requiera otro rol.
+Para utilizarla:
 
-Las variables `bearerToken` y `passwordPrueba` se distribuyen vacías. Esta última corresponde a la solicitud de registro de usuario.
+1. Importar la colección mediante **Import** en Postman.
+2. Verificar `baseUrl`, configurada inicialmente como `http://localhost:8080`.
+3. Configurar localmente `emailPrueba` y `passwordPrueba` con las credenciales del usuario de prueba.
+4. Ejecutar **POST Iniciar sesión**. Si la respuesta es 200, el script guarda automáticamente el JWT en `bearerToken`. Si el login falla, se elimina el token anterior.
+5. Ejecutar la operación deseada, completando sus parámetros y cuerpo cuando corresponda. Los 12 endpoints protegidos de citas y mascotas utilizan automáticamente `bearerToken`.
+6. Para cambiar de rol, modificar las credenciales y ejecutar nuevamente el login.
 
-Utilizar identificadores de recursos existentes en la base de datos local y datos creados exclusivamente para pruebas al realizar actualizaciones o eliminaciones. Las solicitudes requieren distintos roles y condiciones, por lo que no constituyen una secuencia automática de ejecución.
+Las demás operaciones protegidas que aún no tienen documentado el esquema de seguridad requieren configurar su autorización en Postman.
+
+Las variables `emailPrueba`, `passwordPrueba` y `bearerToken` se distribuyen vacías. `passwordPrueba` también se utiliza en la solicitud de registro de usuario.
+
+Utilizar identificadores existentes y datos destinados exclusivamente a pruebas. Las 43 solicitudes no constituyen una secuencia automática de ejecución.
+
+#### Validación automatizada del contrato con Postman
+
+La colección `PetSalud_Semana7_Contrato.postman_collection.json` complementa las pruebas de integración de Maven. Consulta `/v3/api-docs` y contrasta los códigos HTTP y los cuerpos de respuesta con la especificación OpenAPI.
+
+Para ejecutarla:
+
+1. Iniciar el backend con el perfil `prueba`, utilizando una base de datos destinada a pruebas.
+2. Importar la colección de contrato en Postman.
+3. Verificar `baseUrl` y configurar localmente la variable `clave` con la contraseña de los usuarios del perfil `prueba`.
+4. Ejecutar la colección completa en orden mediante Collection Runner.
+
+La variable `clave` se distribuye vacía.
+
+La validación realizada con Newman cubrió las 54 respuestas documentadas de citas, mascotas y autenticación, con 292 aserciones aprobadas y cero fallos.
+
+Durante esta validación se detectaron seis atributos de Usuario y Mascota que admitían valores nulos, pero no estaban documentados como tales. Se incorporó `@Schema(nullable = true)` para corregir la especificación sin modificar el comportamiento de la API.
 
 ## 8. Monitoreo de actividad sospechosa (Semana 3)
 
@@ -636,7 +658,7 @@ Las pruebas de persistencia y concurrencia se ejecutan sobre H2. Las pruebas HTT
 
 ### Semana 7: documentación OpenAPI y Swagger
 
-Aportes de la rama `Semana7_Monica_OpenAPI`:
+Implementación grupal de la Semana 7:
 
 | Requerimiento | Implementación |
 |---|---|
@@ -649,11 +671,13 @@ Aportes de la rama `Semana7_Monica_OpenAPI`:
 | Prueba de contrato | `OpenApiContratoIntegrationTest` (5 pruebas de integración): la documentación se publica y declara el esquema JWT; el login, las citas y las mascotas conservan resumen, descripción y respuestas; los errores 400 usan `ErrorRespuesta`; y las rutas y los métodos HTTP de `openapi.json` coinciden con los de la API (no se compara el resto del contenido) |
 | Validación en Swagger UI | 12 de 12 endpoints asignados comprobados |
 | Exportación OpenAPI | Archivo `openapi.json` |
-| Validación en Postman | Importación de OpenAPI y comprobación de los 12 endpoints asignados |
+| Validación en Postman | Importación de OpenAPI, comprobación de los 12 endpoints asignados y autenticación automática mediante JWT |
+| Consistencia de esquemas | Seis atributos opcionales de Usuario y Mascota documentados con `nullable = true` |
+| Validación funcional del contrato | Colección de contrato ejecutada con Newman: 54 de 54 respuestas documentadas comprobadas, 292 aserciones y cero fallos |
 
 #### Pruebas de regresión
 
-Validación local del 5 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`, con la documentación del login y `OpenApiContratoIntegrationTest` incorporados.
+Validación local del 6 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`, sobre la versión consolidada de la Semana 7.
 
 | Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
 |---|---:|---:|---:|---:|
@@ -674,6 +698,6 @@ Validación local del 5 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`,
 | UsuarioController | 100 % | 80 % |
 | VentaController | 100 % | 80 % |
 
-Cobertura general: 82 % de instrucciones y 82,53 % de líneas, sobre 47 clases analizadas. La regla del 80 % se aplica solo a las seis clases de la tabla, no al total del proyecto, y todas la cumplen.
+Cobertura general: 82,48 % de instrucciones, 82,53 % de líneas y 78,05 % de ramas, sobre 47 clases analizadas. La regla del 80 % se aplica solo a las seis clases de la tabla, no al total del proyecto, y todas la cumplen.
 
 Se mantienen todas las pruebas automatizadas de las semanas anteriores, las reglas de cobertura y la integración continua. A las 295 pruebas previas se suman las 5 pruebas de contrato: 300 en total.
