@@ -2,6 +2,7 @@ package com.petsalud.backendpetsalud.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,10 +30,14 @@ public class Mascota {
 
     private String especie;
 
+    // Semana 7: opcionales en MascotaRequest, por eso pueden llegar en null en las respuestas
+    @Schema(nullable = true)
     private String raza;
 
+    @Schema(nullable = true)
     private LocalDate fechaNacimiento;
 
+    @Schema(nullable = true)
     private String sexo;
 
     // Relaciones
