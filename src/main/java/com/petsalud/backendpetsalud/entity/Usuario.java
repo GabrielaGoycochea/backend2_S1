@@ -2,6 +2,7 @@ package com.petsalud.backendpetsalud.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,10 +35,15 @@ public class Usuario {
 
     private String nombre;
 
+    // Semana 7: los campos opcionales llegan en null en las respuestas; sin nullable la
+    // especificacion los declaraba como string y no coincidia con lo que devuelve la API
+    @Schema(nullable = true)
     private String apellido;
 
+    @Schema(nullable = true)
     private String telefono;
 
+    @Schema(nullable = true)
     private String direccion;
 
     @Enumerated(EnumType.STRING)
