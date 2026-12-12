@@ -701,3 +701,32 @@ Validación local del 6 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`,
 Cobertura general: 82,48 % de instrucciones, 82,53 % de líneas y 78,05 % de ramas, sobre 47 clases analizadas. La regla del 80 % se aplica solo a las seis clases de la tabla, no al total del proyecto, y todas la cumplen.
 
 Se mantienen todas las pruebas automatizadas de las semanas anteriores, las reglas de cobertura y la integración continua. A las 295 pruebas previas se suman las 5 pruebas de contrato: 300 en total.
+
+### Semana 8: HATEOAS y documentación avanzada con OpenAPI
+
+La API devuelve `EntityModel` y `CollectionModel` (formato HAL, `application/hal+json`) en las seis entidades del caso, y cada operación está documentada con `@Operation` y `@ApiResponses`. Las rutas reales llevan el prefijo `/api` (por ejemplo `GET /api/citas`, `GET /api/ventas`, `GET /api/expedientes`).
+
+| Requerimiento | Implementación |
+|---|---|
+| Dependencias | `springdoc-openapi-starter-webmvc-ui` 2.6.0 y `spring-boot-starter-hateoas` en `pom.xml` |
+| Controladores documentados | Mascota (5 operaciones), Cita (8), Expediente médico (5), Producto (7), Venta (4) y Recompensa (4), más `POST /api/auth/login` |
+| HATEOAS | `EntityModel` por recurso y `CollectionModel` con `self` en los listados; las colecciones vacías conservan su tipo con `withFallbackType` |
+| Navegación entre recursos | Ver tabla siguiente |
+| Enlaces según permisos | La cita solo ofrece `actualizar-estado`, `cancelar`, `citas-veterinario`, `citas` y `expedientes-mascota` al usuario que puede usarlos (`PermisosCita` y rol), y las pruebas comprueban su ausencia |
+| Documentación de los enlaces | `OpenApiConfig`: esquema `Links` (un enlace o lista de enlaces), tipos `application/hal+json` y `application/json`, y ejemplos con `_links` por entidad |
+| Swagger UI y exportación | `http://localhost:8080/swagger-ui.html`, `/v3/api-docs` y copia en `openapi.json` |
+
+Enlaces que devuelve cada recurso:
+
+| Recurso | Relaciones |
+|---|---|
+| Cita | `self`, `mascota`, `citas-mascota`, `citas-veterinario`, `actualizar-estado`, `cancelar`, `citas` (solo ADMIN) y `expedientes-mascota` (solo VETERINARIO y ADMIN) |
+| Mascota | `self`, `citas-mascota`, `mascotas-propietario` |
+| Expediente médico | `self`, `mascota`, `expedientes-mascota`, `citas-mascota` |
+| Producto | `self`, `productos`, `productos-categoria` |
+| Venta | `self`, `ventas-usuario`, `productos`, `producto` (uno por cada producto vendido) |
+| Recompensa | `self`, `recompensas-usuario` |
+
+Cambio de esta semana: la cita ahora enlaza al expediente de su mascota (`expedientes-mascota`) únicamente para el personal clínico, igual que la regla `@PreAuthorize` de `ExpedienteMedicoController`. Se actualizaron el ejemplo de `OpenApiConfig`, `openapi.json` y `CitaControllerTest`.
+
+Limitaciones conocidas: `UsuarioController` y `NotificacionController` aún no tienen anotaciones OpenAPI ni enlaces HATEOAS (no forman parte de las seis entidades pedidas). Los DTO de solicitud de expedientes, productos y recompensas no tienen `@Schema` propio; sus ejemplos y descripciones de parámetros los completa `OpenApiConfig`. Antes de entregar hay que ejecutar `.\mvnw.cmd clean verify` y volver a exportar `openapi.json` con la aplicación iniciada, porque el cambio de esta semana se editó sin poder compilar en el entorno de trabajo.

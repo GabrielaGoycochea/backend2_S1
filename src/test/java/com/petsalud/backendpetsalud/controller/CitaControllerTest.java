@@ -95,7 +95,8 @@ class CitaControllerTest {
                 .andExpect(relacionesResumidas("$", esperada))
                 .andExpect(jsonPath("$._links.cancelar.href").exists())
                 .andExpect(jsonPath("$._links.actualizar-estado").doesNotHaveJsonPath())
-                .andExpect(jsonPath("$._links.citas").doesNotHaveJsonPath());
+                .andExpect(jsonPath("$._links.citas").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$._links.expedientes-mascota").doesNotHaveJsonPath());
     }
 
     @Test
@@ -118,7 +119,9 @@ class CitaControllerTest {
         mvc.perform(put(API + "/1/estado").param("estado","Completada")).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("Completada"))
                 .andExpect(relacionesResumidas("$", actualizada))
                 .andExpect(jsonPath("$._links.actualizar-estado.href").exists())
-                .andExpect(jsonPath("$._links.cancelar").doesNotHaveJsonPath());
+                .andExpect(jsonPath("$._links.cancelar").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$._links.expedientes-mascota.href")
+                        .value("http://localhost/api/expedientes/mascota/" + actualizada.getMascota().getId()));
         verify(citaService).actualizarEstadoCita(1L,"Completada");
     }
 

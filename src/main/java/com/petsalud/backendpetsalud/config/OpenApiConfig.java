@@ -73,7 +73,8 @@ public class OpenApiConfig {
                   "self": {"href": "http://localhost:8080/api/citas/1"},
                   "mascota": {"href": "http://localhost:8080/api/mascotas/2"},
                   "citas-mascota": {"href": "http://localhost:8080/api/citas/mascota/2"},
-                  "citas-veterinario": {"href": "http://localhost:8080/api/citas/veterinario/2"}
+                  "citas-veterinario": {"href": "http://localhost:8080/api/citas/veterinario/2"},
+                  "expedientes-mascota": {"href": "http://localhost:8080/api/expedientes/mascota/2"}
                 }
               },
               "expedientes": {
