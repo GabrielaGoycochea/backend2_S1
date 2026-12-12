@@ -9,6 +9,8 @@ import com.petsalud.backendpetsalud.security.*;
 import com.petsalud.backendpetsalud.service.CitaService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -97,6 +99,21 @@ class CitaControllerTest {
                 .andExpect(jsonPath("$._links.actualizar-estado").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$._links.citas").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$._links.expedientes-mascota").doesNotHaveJsonPath());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoCita.class, names = {"CANCELADA", "COMPLETADA"})
+    @WithMockUser(authorities = "CLIENTE")
+    void citaQueNoEstaAgendada_noOfreceCancelar(EstadoCita estado) throws Exception {
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(usuarioConDatos(3L, "Ana", Rol.CLIENTE));
+        Cita esperada = cita();
+        esperada.setEstado(estado);
+        when(citaService.obtenerCitaPorId(1L)).thenReturn(Optional.of(esperada));
+        mvc.perform(get(API + "/1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value(estado.getTexto()))
+                .andExpect(relacionesResumidas("$", esperada))
+                .andExpect(jsonPath("$._links.citas-mascota.href").exists())
+                .andExpect(jsonPath("$._links.cancelar").doesNotHaveJsonPath());
     }
 
     @Test

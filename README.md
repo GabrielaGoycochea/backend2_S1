@@ -712,7 +712,7 @@ La API devuelve `EntityModel` y `CollectionModel` (formato HAL, `application/hal
 | Controladores documentados | Mascota (5 operaciones), Cita (8), Expediente médico (5), Producto (7), Venta (4) y Recompensa (4), más `POST /api/auth/login` |
 | HATEOAS | `EntityModel` por recurso y `CollectionModel` con `self` en los listados; las colecciones vacías conservan su tipo con `withFallbackType` |
 | Navegación entre recursos | Ver tabla siguiente |
-| Enlaces según permisos | La cita solo ofrece `actualizar-estado`, `cancelar`, `citas-veterinario`, `citas` y `expedientes-mascota` al usuario que puede usarlos (`PermisosCita` y rol), y las pruebas comprueban su ausencia |
+| Enlaces según permisos | La cita solo ofrece `actualizar-estado`, `cancelar`, `citas-veterinario`, `citas` y `expedientes-mascota` al usuario que puede usarlos (`PermisosCita` y rol); además, `cancelar` solo aparece mientras la cita está Agendada. Las pruebas comprueban su ausencia |
 | Documentación de los enlaces | `OpenApiConfig`: esquema `Links` (un enlace o lista de enlaces), tipos `application/hal+json` y `application/json`, y ejemplos con `_links` por entidad |
 | Swagger UI y exportación | `http://localhost:8080/swagger-ui.html`, `/v3/api-docs` y copia en `openapi.json` |
 
@@ -720,7 +720,7 @@ Enlaces que devuelve cada recurso:
 
 | Recurso | Relaciones |
 |---|---|
-| Cita | `self`, `mascota`, `citas-mascota`, `citas-veterinario`, `actualizar-estado`, `cancelar`, `citas` (solo ADMIN) y `expedientes-mascota` (solo VETERINARIO y ADMIN) |
+| Cita | `self`, `mascota`, `citas-mascota`, `citas-veterinario`, `actualizar-estado`, `cancelar` (solo si la cita está Agendada), `citas` (solo ADMIN) y `expedientes-mascota` (solo VETERINARIO y ADMIN) |
 | Mascota | `self`, `citas-mascota`, `mascotas-propietario` |
 | Expediente médico | `self`, `mascota`, `expedientes-mascota`, `citas-mascota` |
 | Producto | `self`, `productos`, `productos-categoria` |

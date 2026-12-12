@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.petsalud.backendpetsalud.dto.Validaciones;
 import com.petsalud.backendpetsalud.entity.Cita;
+import com.petsalud.backendpetsalud.entity.EstadoCita;
 import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.security.AutorizacionService;
@@ -231,7 +232,10 @@ public class CitaController {
                     .withRel("actualizar-estado"));
         }
 
-        if (PermisosCita.puedeCancelar(usuario, cita)) {
+        // Semana 8: cancelar solo se ofrece mientras la cita esta Agendada;
+        // una cita Cancelada o Completada ya no admite esa accion.
+        if (cita.getEstado() == EstadoCita.AGENDADA
+                && PermisosCita.puedeCancelar(usuario, cita)) {
             modelo.add(linkTo(methodOn(CitaController.class)
                     .cancelarCita(cita.getId())).withRel("cancelar"));
         }
