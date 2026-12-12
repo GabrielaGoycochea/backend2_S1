@@ -373,6 +373,31 @@ public class OpenApiConfig {
         };
     }
 
+    /**
+     * Un producto puede no tener proveedor y la API responde "proveedor": null.
+     * En OpenAPI 3.0 una referencia ($ref) no admite nullable a su lado, asi que
+     * se envuelve en allOf para declararla opcional sin cambiar el esquema Proveedor.
+     */
+    @Bean
+    public GlobalOpenApiCustomizer declararProveedorOpcional() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) return;
+
+            for (String nombre : List.of("Producto", "EntityModelProducto")) {
+                Schema<?> esquema = openApi.getComponents().getSchemas().get(nombre);
+                if (esquema == null || esquema.getProperties() == null) continue;
+
+                Schema<?> proveedor = esquema.getProperties().get("proveedor");
+                if (proveedor == null || proveedor.get$ref() == null) continue;
+
+                Schema<?> opcional = new Schema<>();
+                opcional.addAllOfItem(new Schema<>().$ref(proveedor.get$ref()));
+                opcional.setNullable(true);
+                esquema.getProperties().put("proveedor", opcional);
+            }
+        };
+    }
+
     @Bean
     public GlobalOpenApiCustomizer adaptarPatronesUnicode() {
         return openApi -> {

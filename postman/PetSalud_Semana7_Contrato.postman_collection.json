@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "bf870200-f8c2-5b92-8672-00dc793e83bc",
     "name": "PETSALUD - Semana 7 - Contrato OpenAPI",
-    "description": "Pruebas de consistencia entre la API y su documentación OpenAPI (Semana 7).\n\n1. Levanta el backend con el perfil `prueba` (crea admin, vet y cliente).\n2. En la pestaña Variables de la colección, escribe en `clave` la contraseña de los usuarios de prueba (está en el README). Se deja vacía en el repositorio.\n3. Ejecuta la colección completa con el Collection Runner, en orden.\n\nLa primera solicitud descarga `/v3/api-docs`. Además de las pruebas de cada escenario, un script de colección revisa en cada respuesta que el código esté documentado y que el cuerpo cumpla el esquema documentado (o que no tenga cuerpo si así está documentado). Revisa las operaciones de Cita, Mascota y login, que son las documentadas en detalle esta semana.",
+    "description": "Pruebas de consistencia entre la API y su documentación OpenAPI (Semana 7).\n\n1. Levanta el backend con el perfil `prueba` (crea admin, vet y cliente).\n2. En la pestaña Variables de la colección, escribe en `clave` la contraseña de los usuarios de prueba (está en el README). Se deja vacía en el repositorio.\n3. Ejecuta la colección completa con el Collection Runner, en orden.\n\nLa primera solicitud descarga `/v3/api-docs`. Además de las pruebas de cada escenario, un script de colección revisa en cada respuesta que el código esté documentado y que el cuerpo cumpla el esquema documentado (o que no tenga cuerpo si así está documentado). Revisa las operaciones de Cita, Mascota y login, que son las documentadas en detalle esta semana.\n\nSemana 8: se actualizó al formato HAL (los listados vienen en `_embedded`) y a los códigos 404 para recursos inexistentes, y se agregaron las respuestas que se documentaron esta semana, incluida `GET /api/citas`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -49,7 +49,7 @@
                   "    pm.expect(spec.components.securitySchemes.bearerAuth.scheme).to.eql('bearer');",
                   "});",
                   "const esperadas = {",
-                  "    '/api/citas': ['post'], '/api/citas/{id}': ['get', 'delete'], '/api/citas/{id}/estado': ['put'],",
+                  "    '/api/citas': ['post', 'get'], '/api/citas/{id}': ['get', 'delete'], '/api/citas/{id}/estado': ['put'],",
                   "    '/api/citas/mascota/{mascotaId}': ['get'], '/api/citas/veterinario/{veterinarioId}': ['get'],",
                   "    '/api/citas/entre-fechas': ['get'], '/api/mascotas/propietario/{propietarioId}': ['post', 'get'],",
                   "    '/api/mascotas/{id}': ['get', 'put', 'delete']",
@@ -851,7 +851,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Escenario: mascota inexistente al actualizar responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Escenario: mascota inexistente al actualizar responde 404', () => pm.response.to.have.status(404));",
                   "pm.test('Mensaje: Mascota no encontrada', () => pm.expect(pm.response.json().message).to.eql('Mascota no encontrada'));"
                 ]
               }
@@ -1123,7 +1123,154 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Escenario: mascota inexistente al eliminar responde 400', () => pm.response.to.have.status(400));"
+                  "pm.test('Escenario: mascota inexistente al eliminar responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar mascota con datos inválidos (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/{{mascotaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mascotas",
+                "{{mascotaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"especie\": \"Canino\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: datos inválidos al actualizar responden 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Indica el campo rechazado', () => pm.expect(pm.response.json().campos).to.include('nombre'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar mascota con id no numérico (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mascotas",
+                "abc"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: un id que no es número al eliminar responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar mascota para un propietario inexistente (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/propietario/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mascotas",
+                "propietario",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Toby\",\n  \"especie\": \"Canino\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: un propietario inexistente responde 404', () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -1394,7 +1541,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: el veterinario lista mascotas de un propietario', () => pm.response.to.have.status(200));",
-                  "pm.test('Incluye la mascota registrada', () => pm.expect(pm.response.json().map(m => m.id)).to.include(Number(pm.collectionVariables.get('mascotaId'))));"
+                  "pm.test('Incluye la mascota registrada', () => pm.expect(pm.response.json()._embedded.mascotas.map(m => m.id)).to.include(Number(pm.collectionVariables.get('mascotaId'))));"
                 ]
               }
             }
@@ -1920,7 +2067,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: el dueño lista las citas de su mascota', () => pm.response.to.have.status(200));",
-                  "pm.test('Incluye la cita agendada', () => pm.expect(pm.response.json().map(c => c.id)).to.include(Number(pm.collectionVariables.get('citaId'))));"
+                  "pm.test('Incluye la cita agendada', () => pm.expect(pm.response.json()._embedded.citas.map(c => c.id)).to.include(Number(pm.collectionVariables.get('citaId'))));"
                 ]
               }
             }
@@ -2053,7 +2200,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: el ADMIN consulta por rango de fechas', () => pm.response.to.have.status(200));",
-                  "pm.test('Incluye la cita agendada', () => pm.expect(pm.response.json().map(c => c.id)).to.include(Number(pm.collectionVariables.get('citaId'))));"
+                  "pm.test('Incluye la cita agendada', () => pm.expect(pm.response.json()._embedded.citas.map(c => c.id)).to.include(Number(pm.collectionVariables.get('citaId'))));"
                 ]
               }
             }
@@ -2104,6 +2251,83 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: solo el ADMIN consulta por rango', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar todas las citas (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: el ADMIN lista todas las citas', () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye la cita agendada', () => pm.expect(pm.response.json()._embedded.citas.map(c => c.id)).to.include(Number(pm.collectionVariables.get('citaId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar todas las citas como CLIENTE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: solo el ADMIN lista todas las citas', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -2380,7 +2604,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Escenario: mascota inexistente responde 400', () => pm.response.to.have.status(400));"
+                  "pm.test('Escenario: mascota inexistente responde 404', () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -2420,7 +2644,188 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Escenario: cita inexistente al cancelar responde 400', () => pm.response.to.have.status(400));"
+                  "pm.test('Escenario: cita inexistente al cancelar responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agendar cita para una mascota inexistente (CLIENTE)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas?mascotaId=999999&veterinarioId={{vetId}}&fechaHora={{fechaCita}}&motivo=Control",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "999999"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "{{vetId}}"
+                },
+                {
+                  "key": "fechaHora",
+                  "value": "{{fechaCita}}"
+                },
+                {
+                  "key": "motivo",
+                  "value": "Control"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: una mascota inexistente al agendar responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar estado de una cita inexistente (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/999999/estado?estado=Completada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "999999",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "Completada"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: una cita inexistente al cambiar el estado responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar cita con id no numérico (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "abc"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: un id que no es número al cancelar responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar citas de una mascota con id no numérico (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/mascota/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "mascota",
+                "abc"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: un id que no es número responde 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -2808,6 +3213,37 @@
               ]
             },
             "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Escenario: sin token responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar todas las citas sin token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
             "auth": {
               "type": "noauth"
             }

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public record RecompensaRespuesta(
         Long id,
         Integer puntos,
+        @Schema(nullable = true)
         String descripcion,
         LocalDateTime fecha,
         @Schema(nullable = true)

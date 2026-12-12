@@ -712,7 +712,7 @@ La API devuelve `EntityModel` y `CollectionModel` (formato HAL, `application/hal
 | Controladores documentados | Mascota (5 operaciones), Cita (8), Expediente médico (5), Producto (7), Venta (4) y Recompensa (4), más `POST /api/auth/login` |
 | HATEOAS | `EntityModel` por recurso y `CollectionModel` con `self` en los listados; las colecciones vacías conservan su tipo con `withFallbackType` |
 | Navegación entre recursos | Ver tabla siguiente |
-| Enlaces según permisos | La cita solo ofrece `actualizar-estado`, `cancelar`, `citas-veterinario`, `citas` y `expedientes-mascota` al usuario que puede usarlos (`PermisosCita` y rol), y las pruebas comprueban su ausencia |
+| Enlaces según permisos | La cita solo ofrece `actualizar-estado`, `cancelar`, `citas-veterinario`, `citas` y `expedientes-mascota` al usuario que puede usarlos (`PermisosCita` y rol); además, `cancelar` solo aparece mientras la cita está Agendada. Las pruebas comprueban su ausencia |
 | Documentación de los enlaces | `OpenApiConfig`: esquema `Links` (un enlace o lista de enlaces), tipos `application/hal+json` y `application/json`, y ejemplos con `_links` por entidad |
 | Swagger UI y exportación | `http://localhost:8080/swagger-ui.html`, `/v3/api-docs` y copia en `openapi.json` |
 
@@ -720,7 +720,7 @@ Enlaces que devuelve cada recurso:
 
 | Recurso | Relaciones |
 |---|---|
-| Cita | `self`, `mascota`, `citas-mascota`, `citas-veterinario`, `actualizar-estado`, `cancelar`, `citas` (solo ADMIN) y `expedientes-mascota` (solo VETERINARIO y ADMIN) |
+| Cita | `self`, `mascota`, `citas-mascota`, `citas-veterinario`, `actualizar-estado`, `cancelar` (solo si la cita está Agendada), `citas` (solo ADMIN) y `expedientes-mascota` (solo VETERINARIO y ADMIN) |
 | Mascota | `self`, `citas-mascota`, `mascotas-propietario` |
 | Expediente médico | `self`, `mascota`, `expedientes-mascota`, `citas-mascota` |
 | Producto | `self`, `productos`, `productos-categoria` |
@@ -729,4 +729,8 @@ Enlaces que devuelve cada recurso:
 
 Cambio de esta semana: la cita ahora enlaza al expediente de su mascota (`expedientes-mascota`) únicamente para el personal clínico, igual que la regla `@PreAuthorize` de `ExpedienteMedicoController`. Se actualizaron el ejemplo de `OpenApiConfig`, `openapi.json` y `CitaControllerTest`.
 
-Limitaciones conocidas: `UsuarioController` y `NotificacionController` aún no tienen anotaciones OpenAPI ni enlaces HATEOAS (no forman parte de las seis entidades pedidas). Los DTO de solicitud de expedientes, productos y recompensas no tienen `@Schema` propio; sus ejemplos y descripciones de parámetros los completa `OpenApiConfig`. Antes de entregar hay que ejecutar `.\mvnw.cmd clean verify` y volver a exportar `openapi.json` con la aplicación iniciada, porque el cambio de esta semana se editó sin poder compilar en el entorno de trabajo.
+Limitaciones conocidas: `UsuarioController` y `NotificacionController` aún no tienen anotaciones OpenAPI ni enlaces HATEOAS (no forman parte de las seis entidades pedidas). Los DTO de solicitud de expedientes, productos y recompensas no tienen `@Schema` propio; sus ejemplos y descripciones de parámetros los completa `OpenApiConfig`. Los campos que pueden llegar en `null` (por ejemplo `descripcion`, `categoria` y `proveedor` de un producto, o `descripcion` de una recompensa) están declarados como `nullable` en la especificación.
+
+Verificación: `.\mvnw.cmd clean verify` ejecuta 324 pruebas (178 unitarias y 146 de integración) sin fallas y cumple la cobertura mínima; `openapi.json` se volvió a exportar desde `/v3/api-docs`.
+
+Validación con Postman: `postman/PetSalud_Semana8_HATEOAS.postman_collection.json` se ejecuta igual que la colección de contrato (perfil `prueba`, variable `clave` local y Collection Runner en orden). Compara cada respuesta de citas, ventas, expedientes, productos y recompensas con `/v3/api-docs`, comprueba los `_links` que recibe cada rol, que `cancelar` desaparezca cuando la cita deja de estar Agendada y que cada enlace de navegación responda. Con Newman: 115 de 115 respuestas documentadas probadas, 875 aserciones y cero fallos. La colección `PetSalud_Semana7_Contrato` se actualizó al formato HAL (`_embedded`) y a los 404 de esta semana: 64 de 64 respuestas de citas, mascotas y autenticación, 335 aserciones y cero fallos. Ambas se distribuyen con `clave` vacía.
