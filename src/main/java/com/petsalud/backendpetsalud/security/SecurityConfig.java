@@ -102,7 +102,9 @@ public class SecurityConfig {
                         // Empleado y gerente: expedientes y gestion de citas.
                         // Eliminar un expediente medico queda solo para el gerente (Semana 3)
                         .requestMatchers(HttpMethod.DELETE, "/api/expedientes/**").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/expedientes").hasAuthority(ADMIN)
                         .requestMatchers("/api/expedientes/**").hasAnyAuthority(VETERINARIO, ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/citas").hasAuthority(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/citas/entre-fechas").hasAuthority(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/citas/veterinario/**")
                         .hasAnyAuthority(VETERINARIO, ADMIN)

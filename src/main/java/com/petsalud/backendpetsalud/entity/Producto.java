@@ -2,6 +2,7 @@ package com.petsalud.backendpetsalud.entity;
 
 
 import jakarta.persistence.*;
+import org.springframework.hateoas.server.core.Relation;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Relation(itemRelation = "producto", collectionRelation = "productos")
 public class Producto {
 
     @Id

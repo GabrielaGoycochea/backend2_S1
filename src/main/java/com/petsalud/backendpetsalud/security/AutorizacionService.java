@@ -39,14 +39,21 @@ public class AutorizacionService {
     public void verificarPropietarioOAdmin(Long propietarioId) {
         Usuario usuario = obtenerUsuarioAutenticado();
 
-        if (usuario.getRol() == Rol.ADMIN) {
-            return;
-        }
-
-        if (propietarioId == null || !usuario.getId().equals(propietarioId)) {
+        if (!esPropietarioOAdmin(usuario, propietarioId)) {
             throw new AccessDeniedException(
                     "No tiene permiso para acceder a este recurso");
         }
+    }
+
+    /**
+     * Criterio compartido de propiedad para autorizacion y enlaces HATEOAS.
+     */
+    public static boolean esPropietarioOAdmin(
+            Usuario usuario, Long propietarioId) {
+
+        return usuario.getRol() == Rol.ADMIN
+                || (propietarioId != null
+                    && usuario.getId().equals(propietarioId));
     }
 
     /**

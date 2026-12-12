@@ -4,6 +4,8 @@ import com.petsalud.backendpetsalud.controller.ExpedienteMedicoController;
 import com.petsalud.backendpetsalud.controller.NotificacionController;
 import com.petsalud.backendpetsalud.controller.RecompensaController;
 import com.petsalud.backendpetsalud.entity.Notificacion;
+import com.petsalud.backendpetsalud.entity.Rol;
+import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.service.ExpedienteMedicoService;
 import com.petsalud.backendpetsalud.service.NotificacionService;
 import com.petsalud.backendpetsalud.service.RecompensaService;
@@ -27,6 +29,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.petsalud.backendpetsalud.support.PrivacidadTestSupport.usuarioConDatos;
+import static com.petsalud.backendpetsalud.support.PrivacidadTestSupport.usuarioResumido;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +38,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -73,7 +78,7 @@ class PreAuthorizeTest {
                 }
             }
         }
-        assertEquals(43, endpoints, "cantidad de endpoints revisados");
+        assertEquals(45, endpoints, "cantidad de endpoints revisados");
         assertTrue(sinRegla.isEmpty(), "Endpoints sin @PreAuthorize: " + sinRegla);
     }
 
@@ -103,9 +108,21 @@ class PreAuthorizeTest {
     @Test
     @WithMockUser(authorities = "ADMIN")
     void gerentePuedeEnviarNotificaciones() throws Exception {
-        when(notificaciones.enviarNotificacion(eq(1L), any(Notificacion.class))).thenReturn(new Notificacion());
+        Usuario usuario = usuarioConDatos(1L, "Ana", Rol.CLIENTE);
+        when(notificaciones.enviarNotificacion(eq(1L), any(Notificacion.class))).thenAnswer(i -> {
+            Notificacion notificacion = i.getArgument(1);
+            notificacion.setId(1L);
+            notificacion.setUsuario(usuario);
+            notificacion.setLeida(false);
+            return notificacion;
+        });
         mvc.perform(post("/api/notificaciones/usuario/1").contentType(MediaType.APPLICATION_JSON).content(NOTIFICACION))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.mensaje").value("Campana de vacunacion"))
+                .andExpect(jsonPath("$.tipo").value("Promocion"))
+                .andExpect(jsonPath("$.leida").value(false))
+                .andExpect(usuarioResumido("$.usuario", usuario));
         verify(notificaciones).enviarNotificacion(eq(1L), any(Notificacion.class));
     }
 

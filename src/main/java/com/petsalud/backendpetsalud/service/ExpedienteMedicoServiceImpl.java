@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import com.petsalud.backendpetsalud.entity.ExpedienteMedico;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Rol;
@@ -40,10 +41,10 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
         validarRegistroCompleto(registro);
 
         Mascota mascota = mascotaRepository.findById(mascotaId)
-                .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada"));
 
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
-                .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Veterinario no encontrado"));
 
         // Semana 6: quien firma el registro debe ser realmente un veterinario
         if (veterinario.getRol() != Rol.VETERINARIO) {
@@ -85,5 +86,12 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
 
     private boolean estaVacio(String texto) {
         return texto == null || texto.isBlank();
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<ExpedienteMedico> listarTodosLosExpedientes() {
+        autorizacionService.verificarAdmin();
+        return expedienteMedicoRepository.findAll();
     }
 }

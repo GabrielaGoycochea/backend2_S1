@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.exception;
 
+import com.petsalud.backendpetsalud.dto.ErrorRespuesta;
 import com.petsalud.backendpetsalud.security.ActividadSospechosaService;
 import com.petsalud.backendpetsalud.security.AuditoriaRequestFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,7 +15,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Respuestas de error uniformes y sin detalles internos (sin stack trace ni nombres de clases).
@@ -32,34 +32,26 @@ public class GlobalExceptionHandler {
 
     /** Semana 5: recurso inexistente (por ejemplo, PUT /api/usuarios/{id} con un id que no existe): 404. */
     @ExceptionHandler(RecursoNoEncontradoException.class)
-    public ResponseEntity<Map<String, Object>> manejarNoEncontrado(RecursoNoEncontradoException ex) {
+    public ResponseEntity<ErrorRespuesta> manejarNoEncontrado(RecursoNoEncontradoException ex) {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                Map.of(
-                        "status", 404,
-                        "error", "Not Found",
-                        "message", ex.getMessage()
-                )
+                new ErrorRespuesta(404, "Not Found", ex.getMessage(), null, null, null)
         );
     }
 
     /** Reglas de negocio (email repetido, datos incompletos, etc.): 400 en vez de 500. */
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> manejarArgumentoInvalido(
+    public ResponseEntity<ErrorRespuesta> manejarArgumentoInvalido(
             IllegalArgumentException ex) {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                Map.of(
-                        "status", 400,
-                        "error", "Bad Request",
-                        "message", ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida"
-                )
+                new ErrorRespuesta(400, "Bad Request", ex.getMessage() != null ? ex.getMessage() : "Solicitud invalida", null, null, null)
         );
     }
 
     /** Cuerpo JSON que no cumple las reglas del DTO (@Valid): por ejemplo, un script en un nombre. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> manejarValidacion(
+    public ResponseEntity<ErrorRespuesta> manejarValidacion(
             MethodArgumentNotValidException ex, HttpServletRequest request) {
 
         List<String> campos = ex.getBindingResult().getFieldErrors().stream()
@@ -71,7 +63,7 @@ public class GlobalExceptionHandler {
 
     /** Parametros de la URL (@RequestParam) que no cumplen @Pattern, @Size, etc. */
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<Map<String, Object>> manejarValidacionDeParametros(
+    public ResponseEntity<ErrorRespuesta> manejarValidacionDeParametros(
             HandlerMethodValidationException ex, HttpServletRequest request) {
 
         List<String> campos = ex.getAllValidationResults().stream()
@@ -83,7 +75,7 @@ public class GlobalExceptionHandler {
 
     /** Tipo incorrecto, por ejemplo "/api/mascotas/1 OR 1=1" donde se espera un numero. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, Object>> manejarTipoInvalido(
+    public ResponseEntity<ErrorRespuesta> manejarTipoInvalido(
             MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
 
         return rechazar(request, List.of(ex.getName()), "Parametro con formato invalido");
@@ -91,22 +83,17 @@ public class GlobalExceptionHandler {
 
     /** Fecha u hora mal escrita en los parametros de citas. */
     @ExceptionHandler(DateTimeParseException.class)
-    public ResponseEntity<Map<String, Object>> manejarFechaInvalida(
+    public ResponseEntity<ErrorRespuesta> manejarFechaInvalida(
             DateTimeParseException ex, HttpServletRequest request) {
 
         return rechazar(request, List.of("fecha"), "Fecha con formato invalido (use AAAA-MM-DDTHH:MM:SS)");
     }
 
-    private ResponseEntity<Map<String, Object>> rechazar(HttpServletRequest request, List<String> campos,
+    private ResponseEntity<ErrorRespuesta> rechazar(HttpServletRequest request, List<String> campos,
                                                          String mensaje) {
         actividad.entradaRechazada(request, AuditoriaRequestFilter.usuarioActual(), campos);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                Map.of(
-                        "status", 400,
-                        "error", "Bad Request",
-                        "message", mensaje,
-                        "campos", campos
-                )
+                new ErrorRespuesta(400, "Bad Request", mensaje, campos, null, null)
         );
     }
 }

@@ -1,6 +1,8 @@
 package com.petsalud.backendpetsalud.controller;
 
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import com.petsalud.backendpetsalud.dto.NotificacionRequest;
+import com.petsalud.backendpetsalud.dto.NotificacionRespuesta;
 import com.petsalud.backendpetsalud.entity.Notificacion;
 import com.petsalud.backendpetsalud.security.ReglasAcceso;
 import com.petsalud.backendpetsalud.service.NotificacionService;
@@ -21,32 +23,33 @@ public class NotificacionController {
 
     @PreAuthorize(ReglasAcceso.GERENTE)
     @PostMapping("/usuario/{usuarioId}")
-    public ResponseEntity<Notificacion> enviarNotificacion(@PathVariable Long usuarioId,
+    public ResponseEntity<NotificacionRespuesta> enviarNotificacion(@PathVariable Long usuarioId,
                                                            @Valid @RequestBody NotificacionRequest datos) {
         Notificacion nuevaNotificacion = notificacionService.enviarNotificacion(usuarioId, datos.aEntidad());
-        return ResponseEntity.ok(nuevaNotificacion);
+        return ResponseEntity.ok(NotificacionRespuesta.desde(nuevaNotificacion));
     }
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @GetMapping("/{id}")
-    public ResponseEntity<Notificacion> obtenerNotificacionPorId(@PathVariable Long id) {
+    public ResponseEntity<NotificacionRespuesta> obtenerNotificacionPorId(@PathVariable Long id) {
         return notificacionService.obtenerNotificacionPorId(id)
+                .map(NotificacionRespuesta::desde)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new RecursoNoEncontradoException("Notificacion no encontrada"));
     }
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @GetMapping("/usuario/{usuarioId}")
-    public ResponseEntity<List<Notificacion>> listarNotificacionesPorUsuario(@PathVariable Long usuarioId) {
+    public ResponseEntity<List<NotificacionRespuesta>> listarNotificacionesPorUsuario(@PathVariable Long usuarioId) {
         List<Notificacion> notificaciones = notificacionService.listarNotificacionesPorUsuario(usuarioId);
-        return ResponseEntity.ok(notificaciones);
+        return ResponseEntity.ok(notificaciones.stream().map(NotificacionRespuesta::desde).toList());
     }
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @GetMapping("/usuario/{usuarioId}/no-leidas")
-    public ResponseEntity<List<Notificacion>> listarNotificacionesNoLeidas(@PathVariable Long usuarioId) {
+    public ResponseEntity<List<NotificacionRespuesta>> listarNotificacionesNoLeidas(@PathVariable Long usuarioId) {
         List<Notificacion> notificaciones = notificacionService.listarNotificacionesNoLeidas(usuarioId);
-        return ResponseEntity.ok(notificaciones);
+        return ResponseEntity.ok(notificaciones.stream().map(NotificacionRespuesta::desde).toList());
     }
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)

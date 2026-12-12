@@ -2,6 +2,7 @@ package com.petsalud.backendpetsalud.service;
 
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Usuario;
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import com.petsalud.backendpetsalud.security.AutorizacionService;
@@ -29,7 +30,7 @@ public class MascotaServiceImpl implements MascotaService {
 
         Usuario propietario = usuarioRepository.findById(propietarioId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Propietario no encontrado"));
+                        new RecursoNoEncontradoException("Propietario no encontrado"));
 
         mascota.setPropietario(propietario);
         return mascotaRepository.save(mascota);
@@ -58,14 +59,14 @@ public class MascotaServiceImpl implements MascotaService {
 
             return mascotaRepository.save(mascota);
         }).orElseThrow(() ->
-                new IllegalArgumentException("Mascota no encontrada"));
+                new RecursoNoEncontradoException("Mascota no encontrada"));
     }
 
     @Override
     public void eliminarMascota(Long id) {
         Mascota mascota = mascotaRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Mascota no encontrada"));
+                        new RecursoNoEncontradoException("Mascota no encontrada"));
 
         autorizacionService.verificarPropietarioOAdmin(propietarioIdDe(mascota));
 

@@ -33,6 +33,345 @@ import org.springframework.context.annotation.Configuration;
 )
 public class OpenApiConfig {
 
+    /**
+     * Documenta los formatos JSON admitidos por las representaciones
+     * HATEOAS, sin modificar la negociacion HTTP del servidor.
+     */
+    /**
+     * Completa los ejemplos y metadatos documentales de las seis entidades.
+     * Los ejemplos son ilustrativos y no modifican las respuestas reales.
+     */
+    @Bean
+    public GlobalOpenApiCustomizer completarDocumentacionHateoas(
+            com.fasterxml.jackson.databind.ObjectMapper mapper)
+            throws com.fasterxml.jackson.core.JsonProcessingException {
+
+        var ejemplos = mapper.readTree("""
+            {
+              "mascotas": {
+                "id": 1,
+                "nombre": "Max",
+                "especie": "Canino",
+                "raza": "Labrador",
+                "fechaNacimiento": "2022-05-15",
+                "sexo": "Macho",
+                "propietario": {"id": 1, "nombre": "Ana", "apellido": "Prueba"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/mascotas/1"},
+                  "citas-mascota": {"href": "http://localhost:8080/api/citas/mascota/1"},
+                  "mascotas-propietario": {"href": "http://localhost:8080/api/mascotas/propietario/1"}
+                }
+              },
+              "citas": {
+                "id": 1,
+                "fechaHora": "2026-12-20T10:30:00",
+                "estado": "Agendada",
+                "motivo": "Control veterinario",
+                "mascota": {"id": 2, "nombre": "Luna", "especie": "Canino"},
+                "veterinario": {"id": 2, "nombre": "Pedro", "apellido": "Prueba"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/citas/1"},
+                  "mascota": {"href": "http://localhost:8080/api/mascotas/2"},
+                  "citas-mascota": {"href": "http://localhost:8080/api/citas/mascota/2"},
+                  "citas-veterinario": {"href": "http://localhost:8080/api/citas/veterinario/2"}
+                }
+              },
+              "expedientes": {
+                "id": 1,
+                "fecha": "2026-12-11T10:00:00",
+                "descripcion": "Control veterinario",
+                "diagnostico": "Paciente sano",
+                "tratamiento": "Control preventivo",
+                "mascota": {"id": 2, "nombre": "Luna", "especie": "Canino"},
+                "veterinario": {"id": 2, "nombre": "Pedro", "apellido": "Prueba"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/expedientes/1"},
+                  "mascota": {"href": "http://localhost:8080/api/mascotas/2"},
+                  "expedientes-mascota": {"href": "http://localhost:8080/api/expedientes/mascota/2"},
+                  "citas-mascota": {"href": "http://localhost:8080/api/citas/mascota/2"}
+                }
+              },
+              "productos": {
+                "id": 10,
+                "nombre": "Collar",
+                "descripcion": "Collar para mascotas",
+                "precio": 5990,
+                "stock": 3,
+                "categoria": "Accesorios",
+                "proveedor": {"id": 1, "nombre": "Proveedor de ejemplo"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/productos/10"},
+                  "productos": {"href": "http://localhost:8080/api/productos"},
+                  "productos-categoria": {"href": "http://localhost:8080/api/productos/categoria?categoria=Accesorios"}
+                }
+              },
+              "ventas": {
+                "id": 100,
+                "fecha": "2026-12-11T11:00:00",
+                "total": 5990,
+                "usuario": {"id": 1, "nombre": "Ana", "apellido": "Prueba"},
+                "productos": [
+                  {"id": 10, "nombre": "Collar", "precio": 5990}
+                ],
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/ventas/100"},
+                  "ventas-usuario": {"href": "http://localhost:8080/api/ventas/usuario/1"},
+                  "productos": {"href": "http://localhost:8080/api/productos"},
+                  "producto": {"href": "http://localhost:8080/api/productos/10"}
+                }
+              },
+              "recompensas": {
+                "id": 1,
+                "puntos": 100,
+                "descripcion": "Puntos por compra",
+                "fecha": "2026-12-11T11:00:00",
+                "usuario": {"id": 1, "nombre": "Ana", "apellido": "Prueba"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/recompensas/1"},
+                  "recompensas-usuario": {"href": "http://localhost:8080/api/recompensas/usuario/1"}
+                }
+              }
+            }
+            """);
+
+        var solicitudes = mapper.readTree("""
+            {
+              "mascotas": {
+                "nombre": "Luna",
+                "especie": "Canino",
+                "raza": "Labrador",
+                "fechaNacimiento": "2022-05-15",
+                "sexo": "Hembra"
+              },
+              "productos": {
+                "nombre": "Collar",
+                "descripcion": "Collar para mascotas",
+                "precio": 5990,
+                "stock": 3,
+                "categoria": "Accesorios"
+              },
+              "expedientes": {
+                "descripcion": "Control veterinario",
+                "diagnostico": "Paciente sano",
+                "tratamiento": "Control preventivo"
+              },
+              "ventas": [10],
+              "recompensas": {
+                "puntos": 100,
+                "descripcion": "Puntos por compra"
+              }
+            }
+            """);
+
+        return openApi -> {
+            var esquemas = openApi.getComponents().getSchemas();
+
+
+
+            var mascota = esquemas.get("MascotaRespuesta");
+            if (mascota != null) mascota.setNullable(true);
+
+            openApi.getPaths().forEach((ruta, item) -> {
+                String[] partes = ruta.split("/");
+
+                if (partes.length < 3 || !ejemplos.has(partes[2])) return;
+
+                String entidad = partes[2];
+
+                item.readOperationsMap().forEach((metodo, op) -> {
+
+                    String rutaEjemplo = ruta;
+                    var consulta = new java.util.ArrayList<String>();
+
+                    if (op.getParameters() != null) {
+                        for (var parametro : op.getParameters()) {
+
+                            String nombre = parametro.getName();
+
+                            String descripcion = switch (nombre) {
+                                case "id" -> "Identificador del recurso de " + entidad;
+                                case "usuarioId" -> "Identificador del usuario";
+                                case "mascotaId" -> "Identificador de la mascota";
+                                case "veterinarioId" -> "Identificador del veterinario";
+                                case "categoria" -> "Categoria de productos";
+                                case "cantidad" -> "Umbral de existencias para consultar stock bajo";
+                                default -> nombre;
+                            };
+
+                            Object ejemplo = switch (nombre) {
+                                case "id" -> ejemplos.path(entidad).path("id").asLong();
+                                case "usuarioId" -> 1L;
+                                case "mascotaId", "veterinarioId" -> 2L;
+                                case "categoria" -> "Accesorios";
+                                case "cantidad" -> 5;
+                                default -> null;
+                            };
+
+                            if (parametro.getDescription() == null
+                                    || parametro.getDescription().isBlank()) {
+                                parametro.setDescription(descripcion);
+                            }
+
+                            if (parametro.getExample() == null && ejemplo != null) {
+                                parametro.setExample(ejemplo);
+                            }
+
+                            Object valor = parametro.getExample();
+
+                            if (valor != null) {
+                                if ("path".equals(parametro.getIn())) {
+                                    rutaEjemplo = rutaEjemplo.replace(
+                                            "{" + nombre + "}", valor.toString());
+                                } else if ("query".equals(parametro.getIn())) {
+                                    consulta.add(nombre + "=" + valor);
+                                }
+                            }
+                        }
+                    }
+
+                    if (op.getRequestBody() != null && solicitudes.has(entidad)) {
+                        var contenido = op.getRequestBody().getContent();
+
+                        if (contenido != null) {
+                            var medio = contenido.get("application/json");
+
+                            if (medio != null && medio.getExample() == null
+                                    && medio.getExamples() == null) {
+
+                                medio.setExample(mapper.convertValue(
+                                        solicitudes.get(entidad), Object.class));
+                            }
+                        }
+                    }
+
+                    if (op.getResponses() == null) return;
+
+                    // Completar el esquema 403 omitido en el listado general.
+                    if (ruta.equals("/api/expedientes")
+                            && metodo.name().equals("GET")) {
+
+                        var denegado = op.getResponses().get("403");
+
+                        if (denegado != null && denegado.getContent() == null) {
+                            denegado.setContent(new Content().addMediaType(
+                                    "application/json",
+                                    new io.swagger.v3.oas.models.media.MediaType()
+                                            .schema(new Schema<>().$ref(
+                                                    "#/components/schemas/ErrorAccesoDenegado"))));
+                        }
+                    }
+
+                    var respuesta = op.getResponses().get("200");
+
+                    if (respuesta == null || respuesta.getContent() == null) return;
+
+                    String enlace = "http://localhost:8080" + rutaEjemplo;
+
+                    if (!consulta.isEmpty()) {
+                        enlace += "?" + String.join("&", consulta);
+                    }
+
+                    final String selfColeccion = enlace;
+
+                    respuesta.getContent().values().forEach(medio -> {
+                        if (medio.getSchema() == null) return;
+
+                        String ref = medio.getSchema().get$ref();
+
+                        if (ref == null || !ref.startsWith("#/components/schemas/")) return;
+
+                        var recurso = ejemplos.get(entidad);
+
+                        Object ejemplo;
+
+                        if (ref.contains("/CollectionModelEntityModel")) {
+                            ejemplo = java.util.Map.of(
+                                    "_embedded", java.util.Map.of(
+                                            entidad, java.util.List.of(
+                                                    mapper.convertValue(recurso, Object.class))),
+                                    "_links", java.util.Map.of(
+                                            "self", java.util.Map.of("href", selfColeccion)));
+                        } else if (ref.contains("/EntityModel")) {
+                            ejemplo = mapper.convertValue(recurso, Object.class);
+                        } else {
+                            return;
+                        }
+
+                        if (medio.getExample() == null && medio.getExamples() == null) {
+                            medio.setExample(ejemplo);
+                        }
+                    });
+                });
+            });
+        };
+    }
+
+    @Bean(name = org.springdoc.core.utils.Constants.LINKS_SCHEMA_CUSTOMISER)
+    public GlobalOpenApiCustomizer linksSchemaCustomizer(
+            org.springdoc.core.providers.HateoasHalProvider halProvider,
+            org.springdoc.core.properties.SpringDocConfigProperties propiedades,
+            org.springdoc.core.providers.ObjectMapperProvider mapperProvider) {
+
+        if (!halProvider.isHalEnabled()) {
+            return openApi -> {};
+        }
+
+        mapperProvider.jsonMapper().addMixIn(
+                org.springframework.hateoas.RepresentationModel.class,
+                org.springdoc.core.converters.RepresentationModelLinksOASMixin.class);
+
+        var original = new org.springdoc.core.customizers.OpenApiHateoasLinksCustomizer(propiedades);
+
+        return openApi -> {
+            original.customise(openApi);
+
+            var alternativas = new io.swagger.v3.oas.models.media.ComposedSchema();
+
+            alternativas.addOneOfItem(
+                    new Schema<>().$ref("#/components/schemas/Link"));
+
+            alternativas.addOneOfItem(
+                    new io.swagger.v3.oas.models.media.ArraySchema()
+                            .items(new Schema<>().$ref("#/components/schemas/Link")));
+
+            openApi.getComponents().getSchemas().get("Links")
+                    .setAdditionalProperties(alternativas);
+        };
+    }
+
+    @Bean
+    public GlobalOpenApiCustomizer documentarFormatosHateoas() {
+        return openApi -> {
+            if (openApi.getPaths() == null) return;
+
+            openApi.getPaths().values().forEach(ruta ->
+                ruta.readOperations().forEach(operacion -> {
+                    if (operacion.getResponses() == null) return;
+
+                    var respuesta = operacion.getResponses().get("200");
+                    if (respuesta == null || respuesta.getContent() == null) return;
+
+                    var contenido = respuesta.getContent();
+                    var medio = contenido.get("*/*");
+
+                    if (medio == null || medio.getSchema() == null) return;
+
+                    String referencia = medio.getSchema().get$ref();
+
+                    if (referencia == null ||
+                            !(referencia.startsWith("#/components/schemas/EntityModel")
+                            || referencia.startsWith("#/components/schemas/CollectionModelEntityModel"))) {
+                        return;
+                    }
+
+                    contenido.remove("*/*");
+                    contenido.putIfAbsent("application/hal+json", medio);
+                    contenido.putIfAbsent("application/json", medio);
+                })
+            );
+        };
+    }
+
     @Bean
     public GlobalOpenApiCustomizer adaptarPatronesUnicode() {
         return openApi -> {

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.file.Files;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -112,28 +115,169 @@ class OpenApiContratoIntegrationTest {
     }
 
     @Test
-    @DisplayName("Todas las operaciones de citas, mascotas y login tienen resumen, descripcion y respuestas")
+    @DisplayName("Las seis entidades tienen documentacion completa y contratos HATEOAS")
     void operacionesAsignadas_tienenLaDocumentacionCompleta() {
-        List<String> incompletas = new ArrayList<>();
+        assertEquals(45, operaciones(api).size(), "Total de operaciones de la API");
+
+        int documentadas = 0;
+        int hateoas = 0;
+        int sinContenido = 0;
+
         Iterator<String> rutas = api.path("paths").fieldNames();
+
         while (rutas.hasNext()) {
             String ruta = rutas.next();
-            if (!(ruta.startsWith("/api/citas") || ruta.startsWith("/api/mascotas") || ruta.equals("/api/auth/login"))) {
+
+            boolean login = ruta.equals("/api/auth/login");
+
+            if (!login && !ruta.matches("/api/(citas|mascotas|expedientes|productos|ventas|recompensas)(/.*)?")) {
                 continue;
             }
+
             Iterator<String> claves = api.path("paths").path(ruta).fieldNames();
+
             while (claves.hasNext()) {
                 String metodo = claves.next();
+
+                if (!METODOS_HTTP.contains(metodo)) continue;
+
+                String contexto = metodo.toUpperCase() + " " + ruta;
                 JsonNode operacion = api.path("paths").path(ruta).path(metodo);
-                boolean completa = !operacion.path("summary").asText().isBlank()
-                        && !operacion.path("description").asText().isBlank()
-                        && operacion.path("responses").size() >= 3;
-                if (!completa) {
-                    incompletas.add(metodo.toUpperCase() + " " + ruta);
+                JsonNode respuestas = operacion.path("responses");
+
+                assertFalse(operacion.path("summary").asText().isBlank(), contexto);
+                assertFalse(operacion.path("description").asText().isBlank(), contexto);
+
+                int minimo = 3;
+
+                if (metodo.equals("get") && ruta.equals("/api/productos")) {
+                    minimo = 1;
+                } else if (metodo.equals("get") && ruta.equals("/api/productos/categoria")) {
+                    minimo = 2;
                 }
+
+                assertTrue(respuestas.size() >= minimo, contexto);
+
+                if (login) continue;
+
+                documentadas++;
+
+                if (metodo.equals("delete")) {
+                    assertTrue(respuestas.has("204"), contexto);
+                    assertTrue(respuestas.path("204").path("content").isEmpty(), contexto);
+                    sinContenido++;
+                    continue;
+                }
+
+                JsonNode contenido = respuestas.path("200").path("content");
+
+                assertTrue(contenido.has("application/hal+json"), contexto);
+                assertTrue(contenido.has("application/json"), contexto);
+                assertFalse(contenido.has("*/*"), contexto);
+
+                JsonNode esquema = contenido.path("application/hal+json").path("schema");
+
+                assertEquals(esquema,
+                        contenido.path("application/json").path("schema"), contexto);
+
+                String entidad = ruta.split("/")[2];
+
+                String tipo = switch (entidad) {
+                    case "citas" -> "CitaRespuesta";
+                    case "mascotas" -> "MascotaRespuesta";
+                    case "expedientes" -> "ExpedienteMedicoRespuesta";
+                    case "productos" -> "Producto";
+                    case "ventas" -> "VentaRespuesta";
+                    case "recompensas" -> "RecompensaRespuesta";
+                    default -> throw new IllegalStateException(contexto);
+                };
+
+                boolean coleccion = metodo.equals("get") && !ruta.endsWith("/{id}");
+
+                String referencia = "#/components/schemas/"
+                        + (coleccion ? "CollectionModelEntityModel" : "EntityModel")
+                        + tipo;
+
+                assertEquals(referencia, esquema.path("$ref").asText(), contexto);
+
+                JsonNode propiedades = api.at(referencia.substring(1)).path("properties");
+
+                assertTrue(propiedades.has("_links"), contexto);
+
+                if (coleccion) {
+                    JsonNode elementos = propiedades.path("_embedded")
+                            .path("properties").path(entidad);
+
+                    assertEquals("array", elementos.path("type").asText(), contexto);
+                    assertEquals("#/components/schemas/EntityModel" + tipo,
+                            elementos.path("items").path("$ref").asText(), contexto);
+                } else {
+                    assertTrue(propiedades.has("id"), contexto);
+                }
+
+                hateoas++;
             }
         }
-        assertTrue(incompletas.isEmpty(), "Operaciones con documentacion incompleta: " + incompletas);
+
+        assertEquals(33, documentadas);
+        assertEquals(28, hateoas);
+        assertEquals(5, sinContenido);
+    }
+
+    @Test
+    @WithMockUser(authorities = "ADMIN")
+    @DisplayName("El error 404 real de una mascota inexistente coincide con su esquema OpenAPI")
+    void mascotaInexistente_respuesta404CoincideConOpenApi() throws Exception {
+        JsonNode esquemaRespuesta = api.path("paths")
+                .path("/api/mascotas/{id}")
+                .path("get")
+                .path("responses")
+                .path("404")
+                .path("content")
+                .path("application/json")
+                .path("schema");
+
+        String referencia = esquemaRespuesta.path("$ref").asText();
+        assertEquals("#/components/schemas/ErrorRespuesta", referencia);
+
+        JsonNode esquema = api.at(referencia.substring(1));
+        JsonNode propiedades = esquema.path("properties");
+
+        String json = mvc.perform(get("/api/mascotas/{id}", Long.MAX_VALUE)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        JsonNode respuesta = mapper.readTree(json);
+
+        assertTrue(respuesta.isObject());
+        assertEquals(3, respuesta.size());
+
+        assertEquals("integer", propiedades.path("status").path("type").asText());
+        assertTrue(respuesta.path("status").isIntegralNumber());
+        assertEquals(404, respuesta.path("status").asInt());
+
+        assertEquals("string", propiedades.path("error").path("type").asText());
+        assertTrue(respuesta.path("error").isTextual());
+        assertEquals("Not Found", respuesta.path("error").asText());
+
+        assertEquals("string", propiedades.path("message").path("type").asText());
+        assertTrue(respuesta.path("message").isTextual());
+        assertEquals("Mascota no encontrada", respuesta.path("message").asText());
+
+        Iterator<String> campos = respuesta.fieldNames();
+        while (campos.hasNext()) {
+            String campo = campos.next();
+            assertTrue(propiedades.has(campo),
+                    "Campo de error no documentado: " + campo);
+        }
+
+        for (JsonNode obligatorio : esquema.path("required")) {
+            assertTrue(respuesta.hasNonNull(obligatorio.asText()),
+                    "Falta el campo obligatorio: " + obligatorio.asText());
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import org.springframework.transaction.annotation.Transactional;
 import com.petsalud.backendpetsalud.entity.Producto;
 import com.petsalud.backendpetsalud.entity.Rol;
@@ -44,7 +45,7 @@ public class VentaServiceImpl implements VentaService {
     public Venta realizarVenta(Long usuarioId, List<Long> productosIds) {
         autorizacionService.verificarPersonalOPropietario(usuarioId);
         Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
         // Semana 4: antes de vender se validan los datos y el rol del usuario
         validarDatosCompletos(usuario);
@@ -67,7 +68,7 @@ public class VentaServiceImpl implements VentaService {
         List<Producto> productos = productoRepository.findAllById(new ArrayList<>(unidadesPorProducto.keySet()));
 
         if (productos.size() != unidadesPorProducto.size()) {
-            throw new IllegalArgumentException("Algunos productos no fueron encontrados");
+            throw new RecursoNoEncontradoException("Algunos productos no fueron encontrados");
         }
 
         // Validar todo el stock antes de descontar
