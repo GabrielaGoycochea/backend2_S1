@@ -206,6 +206,15 @@ public class CitaController {
                     .listarCitasPorMascota(mascotaId)).withRel("citas-mascota"));
         }
 
+        // Semana 8: el expediente medico solo lo consulta el personal (VETERINARIO o ADMIN),
+        // igual que la regla @PreAuthorize de ExpedienteMedicoController; al cliente no se le ofrece el enlace.
+        if (cita.getMascota() != null && cita.getMascota().getId() != null
+                && (usuario.getRol() == Rol.ADMIN || usuario.getRol() == Rol.VETERINARIO)) {
+            modelo.add(linkTo(methodOn(ExpedienteMedicoController.class)
+                    .listarRegistrosPorMascota(cita.getMascota().getId()))
+                    .withRel("expedientes-mascota"));
+        }
+
         if (cita.getVeterinario() != null
                 && cita.getVeterinario().getId() != null
                 && PermisosCita.puedeListarPorVeterinario(
