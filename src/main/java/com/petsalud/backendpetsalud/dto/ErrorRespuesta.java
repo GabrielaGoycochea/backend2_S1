@@ -1,14 +1,16 @@
 package com.petsalud.backendpetsalud.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
 /**
- * Modelo documental OpenAPI del cuerpo de las respuestas de error.
- * Lo producen GlobalExceptionHandler (400 y 404) y, en algunos casos, el propio Spring Boot
- * (por ejemplo, cuando falta un parametro obligatorio). No modifica el comportamiento del backend.
+ * Modelo de respuesta de error utilizado por GlobalExceptionHandler y documentado en OpenAPI.
+ * Representa las respuestas 400 y 404 del manejador global y documenta tambien los errores generados por Spring Boot
+ * (por ejemplo, cuando falta un parametro obligatorio). Los campos nulos se omiten al serializar el modelo.
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Cuerpo de las respuestas de error 400 y 404")
 public record ErrorRespuesta(
     @Schema(description = "Codigo de estado HTTP", example = "400")

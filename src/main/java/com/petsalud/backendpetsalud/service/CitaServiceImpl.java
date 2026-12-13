@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import com.petsalud.backendpetsalud.entity.EstadoCita;
 
 import com.petsalud.backendpetsalud.entity.Cita;
@@ -10,6 +11,7 @@ import com.petsalud.backendpetsalud.repository.CitaRepository;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import com.petsalud.backendpetsalud.security.AutorizacionService;
+import com.petsalud.backendpetsalud.security.PermisosCita;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -42,13 +44,13 @@ public class CitaServiceImpl implements CitaService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Cita agendarCita(Long mascotaId, Long veterinarioId, LocalDateTime fechaHora, String motivo) {
         Mascota mascota = mascotaRepository.findById(mascotaId)
-                .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada"));
 
         // S5 La mascota debe tener un propietario registrado
         autorizacionService.verificarPropietarioOAdmin(propietarioIdDe(mascota));
 
         Usuario veterinario = usuarioRepository.buscarPorIdConBloqueo(veterinarioId)
-                .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Veterinario no encontrado"));
 
         // S5 El usuario asignado debe ser realmente un veterinario
         if (veterinario.getRol() != Rol.VETERINARIO) {
@@ -82,20 +84,7 @@ public class CitaServiceImpl implements CitaService {
         Cita cita = resultado.get();
         Usuario usuario = autorizacionService.obtenerUsuarioAutenticado();
 
-        boolean esAdmin = usuario.getRol() == Rol.ADMIN;
-
-        boolean esPropietario =
-                usuario.getRol() == Rol.CLIENTE
-                && cita.getMascota() != null
-                && cita.getMascota().getPropietario() != null
-                && usuario.getId().equals(cita.getMascota().getPropietario().getId());
-
-        boolean esVeterinarioAsignado =
-                usuario.getRol() == Rol.VETERINARIO
-                && cita.getVeterinario() != null
-                && usuario.getId().equals(cita.getVeterinario().getId());
-
-        if (!esAdmin && !esPropietario && !esVeterinarioAsignado) {
+        if (!PermisosCita.puedeConsultar(usuario, cita)) {
             throw new AccessDeniedException("No tiene permiso para consultar esta cita");
         }
 
@@ -106,18 +95,11 @@ public class CitaServiceImpl implements CitaService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Cita actualizarEstadoCita(Long id, String nuevoEstado) {
         Cita cita = citaRepository.buscarPorIdConBloqueo(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cita no encontrada"));
 
         Usuario usuario = autorizacionService.obtenerUsuarioAutenticado();
 
-        boolean esAdmin = usuario.getRol() == Rol.ADMIN;
-
-        boolean esVeterinarioAsignado =
-                usuario.getRol() == Rol.VETERINARIO
-                && cita.getVeterinario() != null
-                && usuario.getId().equals(cita.getVeterinario().getId());
-
-        if (!esAdmin && !esVeterinarioAsignado) {
+        if (!PermisosCita.puedeActualizarEstado(usuario, cita)) {
             throw new AccessDeniedException("No tiene permiso para modificar esta cita");
         }
 
@@ -128,7 +110,7 @@ public class CitaServiceImpl implements CitaService {
             }
             Long veterinarioId = cita.getVeterinario().getId();
             usuarioRepository.buscarPorIdConBloqueo(veterinarioId)
-                    .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Veterinario no encontrado"));
             if (citaRepository.existsByVeterinarioIdAndFechaHoraAndEstadoNot(veterinarioId, cita.getFechaHora(), CANCELADA)) {
                 throw new IllegalArgumentException("El veterinario ya tiene una cita agendada en ese horario");
             }
@@ -141,7 +123,7 @@ public class CitaServiceImpl implements CitaService {
     @Transactional
     public void cancelarCita(Long id) {
         Cita cita = citaRepository.buscarPorIdConBloqueo(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cita no encontrada"));
 
         if (cita.getMascota() == null) {
             throw new IllegalArgumentException("La cita no tiene una mascota asociada");
@@ -155,7 +137,7 @@ public class CitaServiceImpl implements CitaService {
     @Override
     public List<Cita> listarCitasPorMascota(Long mascotaId) {
         Mascota mascota = mascotaRepository.findById(mascotaId)
-                .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada"));
 
         Usuario usuario = autorizacionService.obtenerUsuarioAutenticado();
 
@@ -170,8 +152,7 @@ public class CitaServiceImpl implements CitaService {
 
         if (usuario.getRol() == Rol.VETERINARIO) {
             return citaRepository.findByMascotaId(mascotaId).stream()
-                    .filter(cita -> cita.getVeterinario() != null
-                            && usuario.getId().equals(cita.getVeterinario().getId()))
+                    .filter(cita -> PermisosCita.esVeterinarioAsignado(usuario, cita))
                     .toList();
         }
 
@@ -182,8 +163,7 @@ public class CitaServiceImpl implements CitaService {
     public List<Cita> listarCitasPorVeterinario(Long veterinarioId) {
         Usuario usuario = autorizacionService.obtenerUsuarioAutenticado();
 
-        if (usuario.getRol() != Rol.ADMIN
-                && (usuario.getRol() != Rol.VETERINARIO || !usuario.getId().equals(veterinarioId))) {
+        if (!PermisosCita.puedeListarPorVeterinario(usuario, veterinarioId)) {
             throw new AccessDeniedException("No tiene permiso para consultar estas citas");
         }
 
@@ -199,6 +179,16 @@ public class CitaServiceImpl implements CitaService {
         }
 
         return citaRepository.findByFechaHoraBetween(inicio, fin);
+    }
+
+    /**
+     * Listado general de citas reservado al administrador.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<Cita> listarTodasLasCitas() {
+        autorizacionService.verificarAdmin();
+        return citaRepository.findAll();
     }
 
     // S5 Evita un NullPointerException (error 500) cuando la mascota no tiene propietario registrado

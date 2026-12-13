@@ -67,6 +67,7 @@ class AmenazasComunesTest {
     @MockBean private MascotaService mascotaService;
     @MockBean private ExpedienteMedicoService expedienteService;
     @MockBean private CitaService citaService;
+    @MockBean private AutorizacionService autorizacionService;
     @MockBean private ProductoService productoService;
 
     @Nested
@@ -152,7 +153,13 @@ class AmenazasComunesTest {
         @WithMockUser(username = "cliente@petsalud.cl", authorities = "CLIENTE")
         void datosValidosSeAceptanSinIdNiPropietarioDelCuerpo() throws Exception {
             when(mascotaService.registrarMascota(org.mockito.ArgumentMatchers.any(Mascota.class), eq(3L)))
-                    .thenAnswer(inv -> inv.getArgument(0));
+                    .thenAnswer(inv -> Mascota.builder()
+                            .id(1L)
+                            .nombre("Luna")
+                            .especie("Perro")
+                            .propietario(com.petsalud.backendpetsalud.support.PrivacidadTestSupport.usuarioConDatos(
+                                    3L, "Ana", com.petsalud.backendpetsalud.entity.Rol.CLIENTE))
+                            .build());
 
             // El cuerpo intenta fijar el id de otra mascota y otro propietario (asignacion masiva)
             mvc.perform(post("/api/mascotas/propietario/3").contentType(MediaType.APPLICATION_JSON)

@@ -176,7 +176,10 @@ class UsuarioControllerTest {
             ResultActions respuesta = mvc.perform(get("/api/usuarios/99"));
 
             // Assert
-            respuesta.andExpect(status().isNotFound());
+            respuesta.andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Usuario no encontrado"));
         }
 
         @Test

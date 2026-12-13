@@ -701,3 +701,136 @@ Validación local del 6 de diciembre de 2026 mediante `.\mvnw.cmd clean verify`,
 Cobertura general: 82,48 % de instrucciones, 82,53 % de líneas y 78,05 % de ramas, sobre 47 clases analizadas. La regla del 80 % se aplica solo a las seis clases de la tabla, no al total del proyecto, y todas la cumplen.
 
 Se mantienen todas las pruebas automatizadas de las semanas anteriores, las reglas de cobertura y la integración continua. A las 295 pruebas previas se suman las 5 pruebas de contrato: 300 en total.
+
+### Semana 8: HATEOAS y documentación avanzada con OpenAPI
+
+Implementación consolidada del Grupo 2: Mónica Figueroa, Gabriela Goycochea y Jorge Guillén.
+
+Se mantiene la arquitectura Spring Boot por capas, los mecanismos de autenticación JWT, las reglas de autorización y las funcionalidades desarrolladas durante las semanas anteriores.
+
+#### Implementación y alcance
+
+| Requerimiento | Implementación |
+|---|---|
+| Dependencias | springdoc-openapi-starter-webmvc-ui 2.6.0 y spring-boot-starter-hateoas |
+| Contrato OpenAPI | OpenAPI 3.0.1, 28 rutas y 45 operaciones |
+| Documentación detallada | 33 operaciones de las seis entidades solicitadas, más el login |
+| HATEOAS | 28 operaciones con EntityModel o CollectionModel |
+| Formatos de respuesta | application/hal+json y application/json |
+| Seguridad | JWT, autorización por roles y propiedad de recursos |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Contrato exportado | openapi.json, generado desde /v3/api-docs |
+
+| Entidad | Operaciones documentadas | Operaciones HATEOAS |
+|---|---:|---:|
+| Mascota | 5 | 4 |
+| Cita | 8 | 7 |
+| Expediente médico | 5 | 4 |
+| Producto | 7 | 6 |
+| Venta | 4 | 4 |
+| Recompensa | 4 | 3 |
+| **Total** | **33** | **28** |
+
+Las cinco operaciones DELETE devuelven HTTP 204 sin cuerpo.
+
+#### Retroalimentación de la Semana 7
+
+- Se incorporó RecursoNoEncontradoException para distinguir recursos inexistentes (HTTP 404) de solicitudes inválidas (HTTP 400).
+- GlobalExceptionHandler utiliza respuestas tipadas mediante ErrorRespuesta.
+- OpenApiContratoIntegrationTest comprueba la respuesta HTTP 404 real y su correspondencia con el esquema documentado.
+- Los DTO de respuesta y UsuarioResumen evitan exponer datos personales innecesarios en los recursos relacionados.
+- Se mantiene la autorización existente y se documentan los errores correspondientes.
+
+#### Enlaces HATEOAS
+
+| Recurso | Relaciones disponibles según permisos y datos |
+|---|---|
+| Cita | self, mascota, citas-mascota, citas-veterinario, actualizar-estado, cancelar, citas y expedientes-mascota |
+| Mascota | self, citas-mascota, mascotas-propietario |
+| Expediente médico | self, mascota, expedientes-mascota, citas-mascota |
+| Producto | self, productos, productos-categoria |
+| Venta | self, ventas-usuario, productos y producto |
+| Recompensa | self, recompensas-usuario |
+
+Los enlaces se construyen dinámicamente mediante linkTo y methodOn. Los listados utilizan CollectionModel con enlace self y withFallbackType para conservar información del tipo de recurso. En colecciones vacías, HAL puede omitir _embedded.
+
+El enlace expedientes-mascota de una cita se ofrece exclusivamente a ADMIN y VETERINARIO. El enlace cancelar se presenta únicamente cuando la cita está Agendada y el usuario tiene autorización. Venta genera un enlace producto por cada producto distinto.
+
+OpenApiConfig documenta el esquema Links, que admite enlaces individuales o listas, y proporciona ejemplos de solicitudes, respuestas y enlaces para las seis entidades. Los ejemplos son ilustrativos; los enlaces efectivos dependen del rol y de los datos de cada recurso.
+
+Se documentaron también los campos anulables de Producto y Recompensa, incluyendo la referencia al proveedor.
+
+#### Resultados consolidados de pruebas
+
+Validación local realizada el 13 de diciembre de 2026 mediante Maven Wrapper sobre la versión integrada de los tres integrantes.
+
+| Tipo de prueba | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias - Surefire | 178 | 0 | 0 | 0 |
+| Integración - Failsafe | 146 | 0 | 0 | 0 |
+| **Total** | **324** | **0** | **0** | **0** |
+
+**BUILD SUCCESS. All coverage checks have been met.**
+
+Las pruebas de persistencia se ejecutan sobre H2 y las pruebas HTTP automatizadas utilizan MockMvc. La aplicación integrada también se ejecutó con MySQL para validar el contrato y las respuestas reales mediante Swagger UI y Postman.
+
+#### Cobertura JaCoCo
+
+| Clase | Cobertura de líneas | Mínimo exigido |
+|---|---:|---:|
+| VentaServiceImpl | 100 % | 80 % |
+| UsuarioServiceImpl | 100 % | 80 % |
+| CitaServiceImpl | 96,20 % | 80 % |
+| MascotaServiceImpl | 100 % | 80 % |
+| UsuarioController | 100 % | 80 % |
+| VentaController | 100 % | 80 % |
+
+Cobertura general sobre 55 clases analizadas:
+
+| Indicador | Semana 7 | Semana 8 |
+|---|---:|---:|
+| Líneas | 82,53 % | 88,32 % |
+| Instrucciones | 82,48 % | 89,02 % |
+| Ramas | 78,05 % | 75,15 % |
+
+Las seis clases sujetas al umbral obligatorio cumplen el mínimo del 80 % y superan la meta interna del 95 % de cobertura de líneas. El umbral obligatorio no se aplica a la cobertura global.
+
+#### Validación del contrato OpenAPI
+
+Se comparó estructuralmente el archivo openapi.json con el contrato publicado por la aplicación integrada en /v3/api-docs.
+
+Resultado: HTTP 200, 28 rutas, 45 operaciones, 33 operaciones de las seis entidades y 28 operaciones con HATEOAS. Se encontraron cero diferencias entre ambos contratos.
+
+#### Colecciones Postman
+
+| Colección | Finalidad |
+|---|---|
+| [Semana 8 - OpenAPI](postman/PetSalud_Semana8_OpenAPI.postman_collection.json) | Importación directa del contrato validado: 45 solicitudes, autenticación JWT automática, 40 solicitudes protegidas y 5 públicas |
+| [Semana 8 - HATEOAS](postman/PetSalud_Semana8_HATEOAS.postman_collection.json) | Validación de contratos, enlaces dinámicos, permisos por rol y navegación |
+| [Semana 7 - Contrato actualizado](postman/PetSalud_Semana7_Contrato.postman_collection.json) | Regresión de Citas, Mascotas y Autenticación, adaptada al formato HAL y a los errores 404 |
+
+Resultados obtenidos por Jorge mediante Newman sobre la rama incorporada a la integración:
+
+| Colección | Respuestas documentadas verificadas | Aserciones | Fallos |
+|---|---:|---:|---:|
+| Semana 8 - HATEOAS | 115/115 | 875 | 0 |
+| Semana 7 - Contrato | 64/64 | 335 | 0 |
+| **Total de aserciones** | | **1210** | **0** |
+
+Las dos colecciones cubren conjuntamente 143 combinaciones distintas de operación y código HTTP documentadas: 139 de las seis entidades y 4 de autenticación, sin duplicar las respuestas de Citas.
+
+La colección OpenAPI fue importada y comprobada adicionalmente sobre la aplicación integrada: inicio de sesión HTTP 200, almacenamiento automático del JWT y consulta GET /api/citas HTTP 200 con enlaces HATEOAS.
+
+Las credenciales y los tokens se configuran localmente en Postman y no se incluyen en los archivos distribuidos. Las colecciones de contrato deben ejecutarse en orden sobre un entorno de pruebas, nunca sobre producción.
+
+#### Alcance y limitaciones
+
+- UsuarioController y NotificacionController aparecen en la especificación autogenerada, pero quedan fuera de la documentación detallada y HATEOAS exigidos para las seis entidades.
+- HATEOAS complementa la autorización, pero no sustituye las validaciones del controlador y del servicio.
+- La ausencia del enlace cancelar en citas Canceladas o Completadas no implica que se haya modificado la regla de negocio histórica de cancelación directa.
+- Las pruebas H2 no sustituyen las pruebas de concurrencia sobre MySQL real.
+- La cobertura de respuestas documentadas no equivale a probar todas las combinaciones posibles de datos.
+
+#### Mantenibilidad
+
+Se conserva la integración continua y se recomienda actualizar el contrato exportado, los ejemplos, las colecciones Postman y las pruebas automatizadas cada vez que se modifiquen rutas, esquemas, permisos o enlaces HATEOAS.

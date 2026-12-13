@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.controller;
 
+import com.petsalud.backendpetsalud.exception.RecursoNoEncontradoException;
 import com.petsalud.backendpetsalud.dto.ActualizarUsuarioRequest;
 import com.petsalud.backendpetsalud.dto.RegistroUsuarioRequest;
 import com.petsalud.backendpetsalud.entity.Usuario;
@@ -43,7 +44,7 @@ public class UsuarioController {
     public ResponseEntity<Usuario> obtenerUsuarioPorId(@PathVariable Long id) {
         return usuarioService.obtenerUsuarioPorId(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
     }
 
     @PreAuthorize(ReglasAcceso.GERENTE)

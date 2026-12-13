@@ -29,8 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Semana 5 (retroalimentación de la semana 4): 401 y 403 de /api/ventas.
- * VentaControllerTest usa standaloneSetup, que no pasa por Spring Security; por eso los permisos
- * se prueban aquí con @WebMvcTest y la configuración de seguridad real. Estructura AAA en cada prueba.
+ * Comprueba especificamente las restricciones de acceso mediante @WebMvcTest.
+ * Estructura AAA en cada prueba.
  */
 @org.junit.jupiter.api.Tag("integration")
 @WebMvcTest(VentaController.class)
