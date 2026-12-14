@@ -834,3 +834,22 @@ Las credenciales y los tokens se configuran localmente en Postman y no se incluy
 #### Mantenibilidad
 
 Se conserva la integración continua y se recomienda actualizar el contrato exportado, los ejemplos, las colecciones Postman y las pruebas automatizadas cada vez que se modifiquen rutas, esquemas, permisos o enlaces HATEOAS.
+
+
+### Semana 9 (EFT): cierre de la documentación y de HATEOAS en toda la API
+
+Se cierra la limitación declarada en la Semana 8: `UsuarioController` y `NotificacionController` ahora quedan documentados con OpenAPI y con enlaces HATEOAS, igual que las seis entidades anteriores. Con esto, todos los controladores de la API tienen `@Tag`, `@Operation` y `@ApiResponses`.
+
+| Controlador | Operaciones | Enlaces HATEOAS |
+|---|---:|---|
+| Usuario | 5 | `self`, `actualizar`, `eliminar`, `usuarios`; el registro público devuelve `iniciar-sesion` |
+| Notificación | 6 | `self`, `marcar-leida` (solo si está pendiente), `eliminar`, `notificaciones-usuario`, `no-leidas` |
+
+Decisiones de diseño:
+
+- Los listados de usuarios y notificaciones pasan a `CollectionModel` (HAL: `_embedded.usuarios` y `_embedded.notificaciones`), igual que el resto de la API. Cambia la forma del JSON de esos dos listados; se actualizaron `UsuarioControllerTest` y `NotificacionControllerTest`.
+- Los enlaces de usuarios solo apuntan a operaciones del ADMIN, igual que el acceso al recurso. El registro es público y solo ofrece el enlace al login.
+- La contraseña sigue sin devolverse en ninguna respuesta (`WRITE_ONLY` en la entidad).
+- `OpenApiConfig` incorpora ejemplos de respuesta con `_links` para ambas entidades y un ejemplo de solicitud para notificaciones.
+
+Pendiente antes de entregar: ejecutar `.\mvnw.cmd clean verify` (estos cambios se redactaron sin poder compilar) y volver a exportar `openapi.json` con la aplicación iniciada, porque ahora la especificación incluye 11 operaciones más con resumen y respuestas.

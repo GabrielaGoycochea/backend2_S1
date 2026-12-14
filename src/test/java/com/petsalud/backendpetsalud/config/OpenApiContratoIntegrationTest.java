@@ -225,6 +225,48 @@ class OpenApiContratoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Semana 9: usuarios y notificaciones tienen documentacion completa y enlaces HATEOAS")
+    void usuariosYNotificaciones_tienenDocumentacionYHateoas() {
+        int operaciones = 0;
+        int conEnlaces = 0;
+
+        Iterator<String> rutas = api.path("paths").fieldNames();
+
+        while (rutas.hasNext()) {
+            String ruta = rutas.next();
+
+            if (!ruta.matches("/api/(usuarios|notificaciones)(/.*)?")) continue;
+
+            Iterator<String> claves = api.path("paths").path(ruta).fieldNames();
+
+            while (claves.hasNext()) {
+                String metodo = claves.next();
+
+                if (!METODOS_HTTP.contains(metodo)) continue;
+
+                String contexto = metodo.toUpperCase() + " " + ruta;
+                JsonNode operacion = api.path("paths").path(ruta).path(metodo);
+
+                assertFalse(operacion.path("summary").asText().isBlank(), contexto);
+                assertFalse(operacion.path("description").asText().isBlank(), contexto);
+                assertTrue(operacion.path("responses").size() >= 2, contexto);
+                operaciones++;
+
+                JsonNode contenido = operacion.path("responses").path("200").path("content");
+
+                if (contenido.has("application/hal+json")) {
+                    String referencia = contenido.path("application/hal+json").path("schema").path("$ref").asText();
+                    assertTrue(api.at(referencia.substring(1)).path("properties").has("_links"), contexto);
+                    conEnlaces++;
+                }
+            }
+        }
+
+        assertEquals(11, operaciones, "5 de usuarios y 6 de notificaciones");
+        assertEquals(8, conEnlaces, "4 de usuarios y 4 de notificaciones con cuerpo HAL");
+    }
+
+    @Test
     @WithMockUser(authorities = "ADMIN")
     @DisplayName("El error 404 real de una mascota inexistente coincide con su esquema OpenAPI")
     void mascotaInexistente_respuesta404CoincideConOpenApi() throws Exception {
