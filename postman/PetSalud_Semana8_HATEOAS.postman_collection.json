@@ -72,20 +72,20 @@
           ]
         },
         {
-          "name": "Swagger UI - /swagger-ui.html",
+          "name": "Swagger UI - /swagger-ui/index.html",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/swagger-ui.html",
+              "raw": "{{baseUrl}}/swagger-ui/index.html",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "swagger-ui.html"
+                "swagger-ui", "index.html"
               ]
             },
-            "description": "Paso 4 de la forma B: la dirección redirige a /swagger-ui/index.html y responde sin token.",
+            "description": "Paso 4 de la forma B: la dirección final /swagger-ui/index.html responde sin token.",
             "auth": {
               "type": "noauth"
             }
@@ -391,7 +391,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: el administrador lista los usuarios', () => pm.response.to.have.status(200));",
-                  "const usuarios = pm.response.json();",
+                  "const usuarios = (pm.response.json()._embedded || {}).usuarios || [];",
                   "pm.collectionVariables.set('vetId', usuarios.find(u => u.email === 'vet@petsalud.cl').id);",
                   "pm.collectionVariables.set('clienteId', usuarios.find(u => u.email === 'cliente@petsalud.cl').id);"
                 ]

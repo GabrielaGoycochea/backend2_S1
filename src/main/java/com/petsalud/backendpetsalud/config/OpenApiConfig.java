@@ -327,7 +327,13 @@ public class OpenApiConfig {
                                     "_links", java.util.Map.of(
                                             "self", java.util.Map.of("href", selfColeccion)));
                         } else if (ref.contains("/EntityModel")) {
-                            ejemplo = mapper.convertValue(recurso, Object.class);
+                            if ("/api/usuarios/registro".equals(ruta) && "POST".equals(metodo.name())) {
+                                var registro = mapper.convertValue(recurso, com.fasterxml.jackson.databind.node.ObjectNode.class);
+                                registro.set("_links", mapper.valueToTree(java.util.Map.of("iniciar-sesion", java.util.Map.of("href", "http://localhost:8080/api/auth/login"))));
+                                ejemplo = mapper.convertValue(registro, Object.class);
+                            } else {
+                                ejemplo = mapper.convertValue(recurso, Object.class);
+                            }
                         } else {
                             return;
                         }

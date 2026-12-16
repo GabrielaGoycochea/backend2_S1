@@ -112,7 +112,7 @@ public class NotificacionController {
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @PutMapping("/{id}/leida")
-    @Operation(summary = "Marcar notificacion como leida", description = "Marca una notificacion como leida. Un usuario solo puede marcar las suyas.")
+    @Operation(summary = "Marcar notificacion como leida", description = "Marca una notificacion como leida. Un usuario solo puede marcar las suyas; el administrador puede marcar cualquiera.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Notificacion marcada como leida", content = @Content),
         @ApiResponse(responseCode = "400", description = "Identificador invalido", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),
@@ -128,7 +128,7 @@ public class NotificacionController {
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar notificacion", description = "Elimina una notificacion. Un usuario solo puede eliminar las suyas.")
+    @Operation(summary = "Eliminar notificacion", description = "Elimina una notificacion. Un usuario solo puede eliminar las suyas; el administrador puede eliminar cualquiera.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Notificacion eliminada correctamente", content = @Content),
         @ApiResponse(responseCode = "400", description = "Identificador invalido", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class))),

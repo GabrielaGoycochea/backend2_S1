@@ -852,4 +852,52 @@ Decisiones de diseño:
 - La contraseña sigue sin devolverse en ninguna respuesta (`WRITE_ONLY` en la entidad).
 - `OpenApiConfig` incorpora ejemplos de respuesta con `_links` para ambas entidades y un ejemplo de solicitud para notificaciones.
 
-Pendiente antes de entregar: ejecutar `.\mvnw.cmd clean verify` (estos cambios se redactaron sin poder compilar) y volver a exportar `openapi.json` con la aplicación iniciada, porque ahora la especificación incluye 11 operaciones más con resumen y respuestas.
+#### Ajustes finales de la EFT
+
+- Se corrigió el ejemplo OpenAPI del registro público para mostrar únicamente el enlace `iniciar-sesion`.
+- Se completó la documentación de los permisos del administrador en Notificación, sin modificar las reglas de seguridad.
+- Se adaptaron las colecciones de amenazas, contrato y HATEOAS al formato HAL.
+- Se actualizó la URL de Swagger UI en la colección HATEOAS para acceder directamente al recurso final.
+
+#### Resultados de pruebas automatizadas
+
+| Tipo de pruebas | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias (Surefire) | 178 | 0 | 0 | 0 |
+| Integración (Failsafe) | 147 | 0 | 0 | 0 |
+| **Total** | **325** | **0** | **0** | **0** |
+
+La ejecución de `clean verify` finalizó con BUILD SUCCESS. JaCoCo analizó 55 clases y confirmó el cumplimiento de todos los umbrales configurados.
+
+| Indicador de cobertura global | Semana 8 | EFT |
+|---|---:|---:|
+| Líneas | 88,32 % | 88,64 % |
+| Instrucciones | 89,02 % | 89,47 % |
+| Ramas | 75,15 % | 74,66 % |
+
+Las seis clases sujetas a los umbrales obligatorios superan el 95 % de cobertura de líneas: cinco alcanzan el 100 % y CitaServiceImpl alcanza el 96,20 %.
+
+#### Validación del contrato OpenAPI y HATEOAS
+
+- OpenAPI 3.0.1: 28 rutas y 45 operaciones documentadas, correspondientes a las ocho entidades y autenticación.
+- 36 operaciones con representaciones HATEOAS y 8 operaciones documentadas con respuesta HTTP 204.
+- El archivo `openapi.json` exportado coincide íntegramente con el contrato publicado en `/v3/api-docs`.
+
+#### Validación con Postman Collection Runner
+
+| Colección | Aserciones aprobadas | Fallos |
+|---|---:|---:|
+| [Semana 7 - Contrato](postman/PetSalud_Semana7_Contrato.postman_collection.json) | 335 | 0 |
+| [Semana 8 - HATEOAS](postman/PetSalud_Semana8_HATEOAS.postman_collection.json) | 884 | 0 |
+| [Semana 3 - Amenazas](postman/PetSalud_Semana3_Amenazas.postman_collection.json) | 35 | 0 |
+| **Total** | **1254** | **0** |
+
+Las tres ejecuciones definitivas finalizaron sin fallos, errores ni aserciones omitidas, utilizando una base MySQL independiente y el perfil de pruebas.
+
+#### Colección OpenAPI definitiva
+
+[PETSALUD - EFT - OpenAPI](postman/PetSalud_EFT_OpenAPI.postman_collection.json)
+
+La colección generada desde el contrato definitivo contiene 45 solicitudes: 40 protegidas mediante JWT y 5 públicas. Se verificó la coincidencia de todas las operaciones con OpenAPI, sin diferencias. Las variables de credenciales y token se distribuyen vacías.
+
+Se mantiene la arquitectura, la seguridad, las funcionalidades existentes y la configuración de integración continua del proyecto.

@@ -422,7 +422,7 @@
                 "exec": [
                   "pm.test('Escenario: el ADMIN lista usuarios', () => pm.response.to.have.status(200));",
                   "",
-                  "const usuarios = pm.response.json();",
+                  "const usuarios = (pm.response.json()._embedded || {}).usuarios || [];",
                   "const id = email => (usuarios.find(u => u.email === email) || {}).id;",
                   "pm.collectionVariables.set('adminId', id('admin@petsalud.cl'));",
                   "pm.collectionVariables.set('vetId', id('vet@petsalud.cl'));",
