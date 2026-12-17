@@ -104,6 +104,7 @@ public class CitaServiceImpl implements CitaService {
         }
 
         EstadoCita destino = EstadoCita.desdeTexto(nuevoEstado);
+        validarTransicionEstado(cita, destino);
         if ((cita.getEstado() == CANCELADA || cita.getEstado() == null) && destino != CANCELADA) {
             if (cita.getVeterinario() == null) {
                 throw new IllegalArgumentException("La cita no tiene veterinario asignado");
@@ -130,6 +131,7 @@ public class CitaServiceImpl implements CitaService {
         }
         autorizacionService.verificarPropietarioOAdmin(propietarioIdDe(cita.getMascota()));
 
+        validarTransicionEstado(cita, CANCELADA);
         cita.setEstado(CANCELADA);
         citaRepository.save(cita);
     }
@@ -189,6 +191,12 @@ public class CitaServiceImpl implements CitaService {
     public List<Cita> listarTodasLasCitas() {
         autorizacionService.verificarAdmin();
         return citaRepository.findAll();
+    }
+
+    private void validarTransicionEstado(Cita cita, EstadoCita destino) {
+        if (cita.getEstado() == EstadoCita.COMPLETADA && destino != EstadoCita.COMPLETADA) {
+            throw new IllegalArgumentException("Una cita completada no puede cambiar de estado");
+        }
     }
 
     // S5 Evita un NullPointerException (error 500) cuando la mascota no tiene propietario registrado

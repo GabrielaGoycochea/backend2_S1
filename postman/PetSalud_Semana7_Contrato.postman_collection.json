@@ -3261,19 +3261,95 @@
           ]
         },
         {
+            "name":  "Agendar segunda cita para cancelar (CLIENTE)",
+            "request":  {
+                            "method":  "POST",
+                            "header":  [
+
+                                       ],
+                            "url":  {
+                                        "raw":  "{{baseUrl}}/api/citas?mascotaId={{mascotaId}}\u0026veterinarioId={{vetId}}\u0026fechaHora={{fechaCitaCancelacion}}\u0026motivo=Control para cancelacion",
+                                        "host":  [
+                                                     "{{baseUrl}}"
+                                                 ],
+                                        "path":  [
+                                                     "api",
+                                                     "citas"
+                                                 ],
+                                        "query":  [
+                                                      {
+                                                          "key":  "mascotaId",
+                                                          "value":  "{{mascotaId}}"
+                                                      },
+                                                      {
+                                                          "key":  "veterinarioId",
+                                                          "value":  "{{vetId}}"
+                                                      },
+                                                      {
+                                                          "key":  "fechaHora",
+                                                          "value":  "{{fechaCitaCancelacion}}"
+                                                      },
+                                                      {
+                                                          "key":  "motivo",
+                                                          "value":  "Control para cancelacion"
+                                                      }
+                                                  ]
+                                    },
+                            "description":  "",
+                            "auth":  {
+                                         "type":  "bearer",
+                                         "bearer":  [
+                                                        {
+                                                            "key":  "token",
+                                                            "value":  "{{tokenCliente}}",
+                                                            "type":  "string"
+                                                        }
+                                                    ]
+                                     }
+                        },
+            "event":  [
+                          {
+                              "listen":  "test",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.test(\"La segunda cita se agenda correctamente\", () =\u003e pm.response.to.have.status(200));",
+                                                          "const c = pm.response.json();",
+                                                          "pm.test(\"La segunda cita queda Agendada\", () =\u003e pm.expect(c.estado).to.eql(\"Agendada\"));",
+                                                          "pm.test(\"La segunda cita es independiente de la completada\", () =\u003e { pm.expect(c.id).to.be.a(\"number\"); pm.expect(c.id).to.not.eql(Number(pm.collectionVariables.get(\"citaId\"))); });",
+                                                          "if (pm.response.code === 200) pm.collectionVariables.set(\"citaCancelacionId\", c.id);"
+                                                      ]
+                                         }
+                          },
+                          {
+                              "listen":  "prerequest",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.collectionVariables.unset(\"citaCancelacionId\");",
+                                                          "const d = new Date(Date.now() + 32 * 24 * 3600 * 1000);",
+                                                          "const dos = n =\u003e String(n).padStart(2, \"0\");",
+                                                          "const fecha = d.getFullYear() + \"-\" + dos(d.getMonth() + 1) + \"-\" + dos(d.getDate());",
+                                                          "pm.collectionVariables.set(\"fechaCitaCancelacion\", fecha + \"T\" + dos(9 + Math.floor(Math.random() * 8)) + \":\" + dos(Math.floor(Math.random() * 60)) + \":00\");"
+                                                      ]
+                                         }
+                          }
+                      ]
+        },
+        {
           "name": "Cancelar cita (CLIENTE dueño)",
           "request": {
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/citas/{{citaId}}",
+              "raw": "{{baseUrl}}/api/citas/{{citaCancelacionId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "citas",
-                "{{citaId}}"
+                "{{citaCancelacionId}}"
               ]
             },
             "description": "",
@@ -3306,14 +3382,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/citas/{{citaId}}",
+              "raw": "{{baseUrl}}/api/citas/{{citaCancelacionId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "citas",
-                "{{citaId}}"
+                "{{citaCancelacionId}}"
               ]
             },
             "description": "",
