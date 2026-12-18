@@ -5867,7 +5867,7 @@
                                                                                                                                       }
                                                                                                                                   ]
                                                                                                                  },
-                                                                                                         "description":  "Actualiza el estado de una cita. Solo el administrador o veterinario asignado pueden modificarla. Al reactivar una cita se verifica la disponibilidad del horario.",
+                                                                                                         "description":  "Actualiza el estado de una cita. Solo el administrador o veterinario asignado pueden modificarla. Al reactivar una cita se verifica la disponibilidad del horario. Una cita completada solo puede conservar su estado.",
                                                                                                          "auth":  {
                                                                                                                       "bearer":  [
                                                                                                                                      {
@@ -5934,10 +5934,10 @@
                                                                                                               "cookie":  [
 
                                                                                                                          ],
-                                                                                                              "body":  "{\n  \"id\": 1,\n  \"fechaHora\": \"2026-12-20T10:30:00\",\n  \"estado\": \"Agendada\",\n  \"motivo\": \"Control veterinario\",\n  \"mascota\": {\n    \"id\": 2,\n    \"nombre\": \"Luna\",\n    \"especie\": \"Canino\"\n  },\n  \"veterinario\": {\n    \"id\": 2,\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Prueba\"\n  },\n  \"_links\": {\n    \"self\": {\n      \"href\": \"http://localhost:8080/api/citas/1\"\n    },\n    \"mascota\": {\n      \"href\": \"http://localhost:8080/api/mascotas/2\"\n    },\n    \"citas-mascota\": {\n      \"href\": \"http://localhost:8080/api/citas/mascota/2\"\n    },\n    \"citas-veterinario\": {\n      \"href\": \"http://localhost:8080/api/citas/veterinario/2\"\n    },\n    \"expedientes-mascota\": {\n      \"href\": \"http://localhost:8080/api/expedientes/mascota/2\"\n    }\n  }\n}"
+                                                                                                              "body":  "{\n  \"id\": 1,\n  \"fechaHora\": \"2026-12-20T10:30:00\",\n  \"estado\": \"Completada\",\n  \"motivo\": \"Control veterinario\",\n  \"mascota\": {\n    \"id\": 2,\n    \"nombre\": \"Luna\",\n    \"especie\": \"Canino\"\n  },\n  \"veterinario\": {\n    \"id\": 2,\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Prueba\"\n  },\n  \"_links\": {\n    \"self\": {\n      \"href\": \"http://localhost:8080/api/citas/1\"\n    },\n    \"mascota\": {\n      \"href\": \"http://localhost:8080/api/mascotas/2\"\n    },\n    \"citas-mascota\": {\n      \"href\": \"http://localhost:8080/api/citas/mascota/2\"\n    },\n    \"citas-veterinario\": {\n      \"href\": \"http://localhost:8080/api/citas/veterinario/2\"\n    },\n    \"expedientes-mascota\": {\n      \"href\": \"http://localhost:8080/api/expedientes/mascota/2\"\n    }\n  }\n}"
                                                                                                           },
                                                                                                           {
-                                                                                                              "name":  "Identificador o estado invalido, parametro ausente, veterinario no asignado u horario ocupado",
+                                                                                                              "name":  "Identificador o estado invalido, parametro ausente, veterinario no asignado, horario ocupado o transicion desde Completada no permitida",
                                                                                                               "originalRequest":  {
                                                                                                                                       "method":  "PUT",
                                                                                                                                       "header":  [
@@ -5991,6 +5991,62 @@
 
                                                                                                                          ],
                                                                                                               "body":  "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"Parametro con formato invalido\",\n  \"campos\": [\n    \"id\"\n  ]\n}"
+                                                                                                          },
+                                                                                                          {
+                                                                                                              "name":  "Transicion no permitida",
+                                                                                                              "originalRequest":  {
+                                                                                                                                      "method":  "PUT",
+                                                                                                                                      "header":  [
+                                                                                                                                                     {
+                                                                                                                                                         "key":  "Accept",
+                                                                                                                                                         "value":  "application/json"
+                                                                                                                                                     },
+                                                                                                                                                     {
+                                                                                                                                                         "description":  "Added as a part of security scheme: bearer",
+                                                                                                                                                         "key":  "Authorization",
+                                                                                                                                                         "value":  "Bearer \u003ctoken\u003e"
+                                                                                                                                                     }
+                                                                                                                                                 ],
+                                                                                                                                      "url":  {
+                                                                                                                                                  "raw":  "{{baseUrl}}/api/citas/:id/estado?estado=Agendada",
+                                                                                                                                                  "host":  [
+                                                                                                                                                               "{{baseUrl}}"
+                                                                                                                                                           ],
+                                                                                                                                                  "path":  [
+                                                                                                                                                               "api",
+                                                                                                                                                               "citas",
+                                                                                                                                                               ":id",
+                                                                                                                                                               "estado"
+                                                                                                                                                           ],
+                                                                                                                                                  "query":  [
+                                                                                                                                                                {
+                                                                                                                                                                    "description":  "Nuevo estado de la cita. No distingue mayusculas de minusculas",
+                                                                                                                                                                    "key":  "estado",
+                                                                                                                                                                    "value":  "Agendada"
+                                                                                                                                                                }
+                                                                                                                                                            ],
+                                                                                                                                                  "variable":  [
+                                                                                                                                                                   {
+                                                                                                                                                                       "key":  "id",
+                                                                                                                                                                       "value":  "1",
+                                                                                                                                                                       "description":  "Identificador de la cita"
+                                                                                                                                                                   }
+                                                                                                                                                               ]
+                                                                                                                                              }
+                                                                                                                                  },
+                                                                                                              "status":  "Bad Request",
+                                                                                                              "code":  400,
+                                                                                                              "_postman_previewlanguage":  "json",
+                                                                                                              "header":  [
+                                                                                                                             {
+                                                                                                                                 "key":  "Content-Type",
+                                                                                                                                 "value":  "application/json"
+                                                                                                                             }
+                                                                                                                         ],
+                                                                                                              "cookie":  [
+
+                                                                                                                         ],
+                                                                                                              "body":  "{\r\n    \"status\":  400,\r\n    \"error\":  \"Bad Request\",\r\n    \"message\":  \"Una cita completada no puede cambiar de estado\"\r\n}"
                                                                                                           },
                                                                                                           {
                                                                                                               "name":  "Autenticacion requerida o token JWT invalido",
@@ -6151,7 +6207,7 @@
                                                                                                               "cookie":  [
 
                                                                                                                          ],
-                                                                                                              "body":  "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"Los parametros enviados no cumplen las validaciones\",\n  \"campos\": [\n    \"motivo\"\n  ],\n  \"timestamp\": \"2026-12-04T20:29:41.346Z\",\n  \"path\": \"/api/citas\"\n}"
+                                                                                                              "body":  "{\r\n    \"status\":  404,\r\n    \"error\":  \"Not Found\",\r\n    \"message\":  \"Cita no encontrada\"\r\n}"
                                                                                                           }
                                                                                                       ]
                                                                                      }
@@ -6461,7 +6517,7 @@
                                                                                                                      }
                                                                                                                  ]
                                                                                                 },
-                                                                                        "description":  "Cancela una cita cambiando su estado a Cancelada, sin eliminar el registro. Permite el acceso al administrador o propietario de la mascota.",
+                                                                                        "description":  "Cancela una cita cambiando su estado a Cancelada, sin eliminar el registro. Permite el acceso al administrador o propietario de la mascota. No permite cancelar citas completadas. Una cita ya cancelada conserva su estado.",
                                                                                         "auth":  {
                                                                                                      "bearer":  [
                                                                                                                     {
@@ -6516,7 +6572,7 @@
                                                                                              "body":  ""
                                                                                          },
                                                                                          {
-                                                                                             "name":  "Identificador invalido o mascota sin asociacion valida",
+                                                                                             "name":  "Identificador invalido, mascota sin asociacion valida o cita completada",
                                                                                              "originalRequest":  {
                                                                                                                      "method":  "DELETE",
                                                                                                                      "header":  [
@@ -6562,6 +6618,54 @@
 
                                                                                                         ],
                                                                                              "body":  "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"Parametro con formato invalido\",\n  \"campos\": [\n    \"id\"\n  ]\n}"
+                                                                                         },
+                                                                                         {
+                                                                                             "name":  "Transicion no permitida",
+                                                                                             "originalRequest":  {
+                                                                                                                     "method":  "DELETE",
+                                                                                                                     "header":  [
+                                                                                                                                    {
+                                                                                                                                        "key":  "Accept",
+                                                                                                                                        "value":  "application/json"
+                                                                                                                                    },
+                                                                                                                                    {
+                                                                                                                                        "description":  "Added as a part of security scheme: bearer",
+                                                                                                                                        "key":  "Authorization",
+                                                                                                                                        "value":  "Bearer \u003ctoken\u003e"
+                                                                                                                                    }
+                                                                                                                                ],
+                                                                                                                     "url":  {
+                                                                                                                                 "raw":  "{{baseUrl}}/api/citas/:id",
+                                                                                                                                 "host":  [
+                                                                                                                                              "{{baseUrl}}"
+                                                                                                                                          ],
+                                                                                                                                 "path":  [
+                                                                                                                                              "api",
+                                                                                                                                              "citas",
+                                                                                                                                              ":id"
+                                                                                                                                          ],
+                                                                                                                                 "variable":  [
+                                                                                                                                                  {
+                                                                                                                                                      "key":  "id",
+                                                                                                                                                      "value":  "1",
+                                                                                                                                                      "description":  "Identificador de la cita"
+                                                                                                                                                  }
+                                                                                                                                              ]
+                                                                                                                             }
+                                                                                                                 },
+                                                                                             "status":  "Bad Request",
+                                                                                             "code":  400,
+                                                                                             "_postman_previewlanguage":  "json",
+                                                                                             "header":  [
+                                                                                                            {
+                                                                                                                "key":  "Content-Type",
+                                                                                                                "value":  "application/json"
+                                                                                                            }
+                                                                                                        ],
+                                                                                             "cookie":  [
+
+                                                                                                        ],
+                                                                                             "body":  "{\r\n    \"status\":  400,\r\n    \"error\":  \"Bad Request\",\r\n    \"message\":  \"Una cita completada no puede cambiar de estado\"\r\n}"
                                                                                          },
                                                                                          {
                                                                                              "name":  "Autenticacion requerida o token JWT invalido",
@@ -6698,7 +6802,7 @@
                                                                                              "cookie":  [
 
                                                                                                         ],
-                                                                                             "body":  "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"Los parametros enviados no cumplen las validaciones\",\n  \"campos\": [\n    \"motivo\"\n  ],\n  \"timestamp\": \"2026-12-04T20:29:41.346Z\",\n  \"path\": \"/api/citas\"\n}"
+                                                                                             "body":  "{\r\n    \"status\":  404,\r\n    \"error\":  \"Not Found\",\r\n    \"message\":  \"Cita no encontrada\"\r\n}"
                                                                                          }
                                                                                      ]
                                                                     }

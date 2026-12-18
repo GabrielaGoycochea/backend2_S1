@@ -92,10 +92,10 @@ public class CitaController {
 
     @PreAuthorize(ReglasAcceso.PERSONAL)
     @PutMapping("/{id}/estado")
-    @Operation(summary = "Actualizar estado de cita", description = "Actualiza el estado de una cita. Solo el administrador o veterinario asignado pueden modificarla. Al reactivar una cita se verifica la disponibilidad del horario.")
+    @Operation(summary = "Actualizar estado de cita", description = "Actualiza el estado de una cita. Solo el administrador o veterinario asignado pueden modificarla. Al reactivar una cita se verifica la disponibilidad del horario. Una cita completada solo puede conservar su estado.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Estado actualizado correctamente", useReturnTypeSchema = true),
-        @ApiResponse(responseCode = "400", description = "Identificador o estado invalido, parametro ausente, veterinario no asignado u horario ocupado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Formato de identificador", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los parametros enviados no cumplen las validaciones\",\"campos\":[\"estado\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Estado de cita invalido: Pendiente\"}"), @ExampleObject(name = "Parametro obligatorio ausente", value = "{\"timestamp\":\"2026-12-04T20:29:41.346+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/citas/1/estado\"}")})),
+        @ApiResponse(responseCode = "400", description = "Identificador o estado invalido, parametro ausente, veterinario no asignado, horario ocupado o transicion desde Completada no permitida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Formato de identificador", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Validacion", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Los parametros enviados no cumplen las validaciones\",\"campos\":[\"estado\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Estado de cita invalido: Pendiente\"}"), @ExampleObject(name = "Transicion no permitida", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Una cita completada no puede cambiar de estado\"}"), @ExampleObject(name = "Parametro obligatorio ausente", value = "{\"timestamp\":\"2026-12-04T20:29:41.346+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/citas/1/estado\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para modificar esta cita", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class))),
         @ApiResponse(responseCode = "404", description = "Cita o veterinario no encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
@@ -108,10 +108,10 @@ public class CitaController {
 
     @PreAuthorize(ReglasAcceso.AUTENTICADO)
     @DeleteMapping("/{id}")
-    @Operation(summary = "Cancelar cita", description = "Cancela una cita cambiando su estado a Cancelada, sin eliminar el registro. Permite el acceso al administrador o propietario de la mascota.")
+    @Operation(summary = "Cancelar cita", description = "Cancela una cita cambiando su estado a Cancelada, sin eliminar el registro. Permite el acceso al administrador o propietario de la mascota. No permite cancelar citas completadas. Una cita ya cancelada conserva su estado.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Cita cancelada correctamente", content = @Content),
-        @ApiResponse(responseCode = "400", description = "Identificador invalido o mascota sin asociacion valida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Formato de identificador", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"La cita no tiene una mascota asociada\"}")})),
+        @ApiResponse(responseCode = "400", description = "Identificador invalido, mascota sin asociacion valida o cita completada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class), examples = {@ExampleObject(name = "Formato de identificador", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Parametro con formato invalido\",\"campos\":[\"id\"]}"), @ExampleObject(name = "Regla de negocio", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"La cita no tiene una mascota asociada\"}"), @ExampleObject(name = "Transicion no permitida", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"Una cita completada no puede cambiar de estado\"}")})),
         @ApiResponse(responseCode = "401", description = "Autenticacion requerida o token JWT invalido", content = @Content),
         @ApiResponse(responseCode = "403", description = "El usuario no tiene permiso para cancelar esta cita", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorAccesoDenegado.class))),
         @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class)))
@@ -226,14 +226,15 @@ public class CitaController {
                     .withRel("citas-veterinario"));
         }
 
-        if (PermisosCita.puedeActualizarEstado(usuario, cita)) {
+        if (cita.getEstado() != EstadoCita.COMPLETADA
+                && PermisosCita.puedeActualizarEstado(usuario, cita)) {
             modelo.add(linkTo(methodOn(CitaController.class)
                     .actualizarEstadoCita(cita.getId(), null))
                     .withRel("actualizar-estado"));
         }
 
         // Semana 8: cancelar solo se ofrece mientras la cita esta Agendada;
-        // una cita Cancelada o Completada ya no admite esa accion.
+        // no se ofrece para citas Canceladas o Completadas.
         if (cita.getEstado() == EstadoCita.AGENDADA
                 && PermisosCita.puedeCancelar(usuario, cita)) {
             modelo.add(linkTo(methodOn(CitaController.class)
