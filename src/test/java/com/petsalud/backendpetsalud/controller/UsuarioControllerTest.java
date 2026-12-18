@@ -90,7 +90,8 @@ class UsuarioControllerTest {
             respuesta.andExpect(status().isOk())
                     .andExpect(jsonPath("$.email").value("ana.rojas@petsalud.cl"))
                     .andExpect(jsonPath("$.rol").value("CLIENTE"))
-                    .andExpect(jsonPath("$.password").doesNotExist());
+                    .andExpect(jsonPath("$.password").doesNotExist())
+                    .andExpect(jsonPath("$._links.iniciar-sesion.href").value("http://localhost/api/auth/login"));
             ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
             verify(usuarioService).registrarUsuario(captor.capture());
             assertEquals("ana.rojas@petsalud.cl", captor.getValue().getEmail());
@@ -194,7 +195,9 @@ class UsuarioControllerTest {
 
             // Assert
             respuesta.andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(2)));
+                    .andExpect(jsonPath("$._embedded.usuarios", hasSize(2)))
+                    .andExpect(jsonPath("$._links.self.href").value("http://localhost/api/usuarios"))
+                    .andExpect(jsonPath("$._embedded.usuarios[0]._links.self.href").value("http://localhost/api/usuarios/1"));
         }
 
         @Test

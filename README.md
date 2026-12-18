@@ -31,7 +31,7 @@ API REST con Spring Boot 3, Spring Security con autenticación JWT (stateless), 
 
 **Historia del proyecto**
 
-10. [Historial de entregas por semana (2 a 7)](#10-historial-de-entregas-por-semana)
+10. [Historial de entregas por semana (2 a 9)](#10-historial-de-entregas-por-semana)
 
 ## 1. Requisitos
 
@@ -250,6 +250,14 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | `MascotaServiceImplTest` y `MascotaRepositoryRelacionIntegrationTest` | Propietario registrado y persistencia de relaciones con citas y expedientes |
 | `CitaControllerTest`, `MascotaControllerTest` y `ExpedienteMedicoControllerTest` | Respuestas HTTP, validacion de datos y restricciones de acceso con Spring Security |
 
+**Semana 9 (EFT): regresión funcional y contrato transversal**
+
+| Clase | Validación |
+|---|---|
+| `CitaServiceImplTest` | Protección del estado Completada, conservación del mismo estado y cancelación repetida sin eliminar el historial. |
+| `CitaControllerTest` | Respuestas HTTP 400 ante transiciones no permitidas y enlaces HATEOAS condicionados por estado y permisos. |
+| `OpenApiContratoIntegrationTest` | Validación transversal de las 45 operaciones, resumen y descripción obligatorios, esquemas HAL/JSON y respuestas HTTP 204 sin contenido. |
+
 ### 6.5 Evolución de la suite
 
 | Semana | Pruebas automáticas | Resultado |
@@ -260,6 +268,8 @@ El documento consolida 19 pruebas unitarias de Venta, 11 de Usuario y 1 prueba d
 | 5 | 231 (98 adicionales) | 0 fallos, 0 errores y 0 omitidas; `verify` con `BUILD SUCCESS` y `All coverage checks have been met`. Líneas cubiertas: `CitaServiceImpl` 100 % (82/82), `MascotaServiceImpl` 100 % (33/33), `UsuarioServiceImpl` 100 % (19/19), `VentaServiceImpl` 98,0 % (49/50), `UsuarioController` 100 % (20/20) y `VentaController` 100 % (10/10). Ramas: 89 %, 75 %, 100 %, 96 % y sin ramas en los dos controladores |
 | 6 | 295 (64 adicionales) | 184 unitarias y 111 de integracion; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 | 7 | 300 (5 adicionales) | 184 unitarias y 116 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
+| 8 | 324 (24 adicionales) | 178 unitarias y 146 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
+| 9 (EFT) | 332 (8 adicionales) | 183 unitarias y 149 de integración; 0 fallos, errores y omisiones; BUILD SUCCESS y umbrales JaCoCo cumplidos. |
 
 ## 7. Pruebas manuales en Postman
 
@@ -421,7 +431,7 @@ El acceso a la documentación es público, pero las operaciones protegidas manti
 
 #### Mantener la documentación al día
 
-La documentación vive en las anotaciones de los controladores y de los DTO; el archivo `openapi.json` es solo una copia exportada. `OpenApiContratoIntegrationTest` falla si el login, las citas o las mascotas pierden su resumen, descripción o respuestas, o si `openapi.json` no coincide con la API en sus rutas y métodos HTTP. Esa comparación no revisa el resto del contenido de la especificación (descripciones, parámetros, esquemas o ejemplos), por lo que `openapi.json` debe volver a exportarse cada vez que cambie la documentación. Para volver a exportarlo, con la aplicación iniciada:
+La documentación vive en las anotaciones de los controladores y de los DTO; el archivo `openapi.json` es solo una copia exportada. `OpenApiContratoIntegrationTest` recorre todas las operaciones de la API y falla si alguna pierde su resumen, descripción o las respuestas exigidas por el contrato; también verifica los esquemas HATEOAS de las ocho entidades. La misma clase de pruebas comprueba que `openapi.json` coincida con la API en sus rutas y métodos HTTP. Esa comparación no revisa el resto del contenido de la especificación (descripciones, parámetros, esquemas o ejemplos), por lo que `openapi.json` debe volver a exportarse cada vez que cambie la documentación. Para volver a exportarlo, con la aplicación iniciada:
 
 ```powershell
 Invoke-WebRequest -Uri http://localhost:8080/v3/api-docs -OutFile openapi.json
@@ -500,12 +510,24 @@ WARN CUENTA_BLOQUEADA usuario=otro.cliente@petsalud.cl ip=127.0.0.1 minutos=5 mo
 - **CSRF desactivado:** la credencial viaja solo en el header `Authorization`, que el navegador no agrega por su cuenta, y la API no usa cookies ni sesión. Se complementa con CORS restringido a `cors.allowed-origins`. Si algún día el token se guarda en una cookie, hay que reactivar CSRF.
 - **Citas (estado y permisos):** `EstadoCita` restringe los valores a Agendada, Cancelada y Completada, conservando su representacion en JSON y mediante el conversor JPA. Las citas son agendadas por el CLIENTE propietario o el ADMIN.
 - **Citas (disponibilidad):** la disponibilidad compara la fecha y hora exactas; el modelo no registra la duración de una cita.
-- **Citas (cancelacion):** desde la Semana 6, `cancelarCita()` conserva el registro con estado Cancelada y libera el horario. La reactivacion se rechaza si el horario esta ocupado.
+- **Citas (cancelacion):** desde la Semana 6, `cancelarCita()` conserva el registro con estado Cancelada y libera el horario. La reactivacion se rechaza si el horario esta ocupado. Desde la EFT, una cita Completada solo puede conservar su estado; las transiciones a Agendada o Cancelada mediante PUT y la cancelación mediante DELETE se rechazan con HTTP 400. La cancelación repetida de una cita Cancelada conserva su estado.
 - **JWT sin revocación ni refresh:** un token es válido hasta que expira (15 minutos); no hay lista de tokens revocados ni token de refresco.
 - **Bloqueo en memoria:** el contador de intentos fallidos no se comparte entre varias instancias ni sobrevive a un reinicio. La combinación de correo + IP reduce el riesgo de bloqueo provocado desde otra IP, pero un atacante puede distribuir intentos entre distintas IP. Detrás de un proxy, debe configurarse correctamente la identificación de la IP del cliente.
 - **Monitoreo en memoria:** el conteo de solicitudes por IP también vive en memoria. En producción, el archivo `logs/petsalud.log` debería enviarse a un sistema de monitoreo (IDS/IPS o SIEM).
-- **Proveedores:** la entidad `Proveedor` y su relación con `Producto` existen, pero todavía no hay endpoints para crearlos o asignarlos, y la venta no exige que el producto tenga proveedor.
+- **Proveedores:** existe la entidad `Proveedor` y su relación con `Producto`, pero no una API específica de gestión de proveedores ni generación automática de pedidos de reposición. La venta no exige que el producto tenga proveedor.
 - **Pruebas manuales:** las verificaciones con Postman complementan las pruebas automatizadas, pero no se ha comprobado exhaustivamente el funcionamiento de todos los endpoints y escenarios posibles.
+
+### Alcance funcional pendiente del caso PETSALUD
+
+| Requerimiento | Alcance implementado | Funcionalidad pendiente |
+|---|---|---|
+| Inventario por sucursal | Gestión de productos, existencias, consulta de stock bajo y descuento de stock durante las ventas. | Gestión diferenciada de existencias por sucursal. |
+| Pedidos a proveedores | Relación Producto-Proveedor y consulta de stock bajo. | Generación automática de pedidos de reposición. |
+| Reportes | Registro y consulta de ventas, cantidades y totales. | Reportes estadísticos de demanda y tendencias de productos y servicios. |
+| Recordatorios | Notificaciones generadas por el administrador, con consulta y control de lectura. | Generación automática de recordatorios de controles, vacunas y desparasitaciones. |
+| Fidelización | Asignación de puntos y recompensas por el administrador y consulta por usuario. | Asignación automática vinculada a compras o servicios. |
+
+Estas funcionalidades pendientes se reconocen como limitaciones de la versión entregada y no se presentan como implementadas.
 
 ### Mejoras planificadas
 
@@ -834,3 +856,96 @@ Las credenciales y los tokens se configuran localmente en Postman y no se incluy
 #### Mantenibilidad
 
 Se conserva la integración continua y se recomienda actualizar el contrato exportado, los ejemplos, las colecciones Postman y las pruebas automatizadas cada vez que se modifiquen rutas, esquemas, permisos o enlaces HATEOAS.
+
+
+### Semana 9 (EFT): cierre de la documentación y de HATEOAS en toda la API
+
+Se cierra la limitación declarada en la Semana 8: `UsuarioController` y `NotificacionController` ahora quedan documentados con OpenAPI y con enlaces HATEOAS, igual que las seis entidades anteriores. Con esto, todos los controladores de la API tienen `@Tag`, `@Operation` y `@ApiResponses`.
+
+| Controlador | Operaciones | Enlaces HATEOAS |
+|---|---:|---|
+| Usuario | 5 | `self`, `actualizar`, `eliminar`, `usuarios`; el registro público devuelve `iniciar-sesion` |
+| Notificación | 6 | `self`, `marcar-leida` (solo si está pendiente), `eliminar`, `notificaciones-usuario`, `no-leidas` |
+
+Decisiones de diseño:
+
+- Los listados de usuarios y notificaciones pasan a `CollectionModel` (HAL: `_embedded.usuarios` y `_embedded.notificaciones`), igual que el resto de la API. Cambia la forma del JSON de esos dos listados; se actualizaron `UsuarioControllerTest` y `NotificacionControllerTest`.
+- Los enlaces de usuarios solo apuntan a operaciones del ADMIN, igual que el acceso al recurso. El registro es público y solo ofrece el enlace al login.
+- La contraseña sigue sin devolverse en ninguna respuesta (`WRITE_ONLY` en la entidad).
+- `OpenApiConfig` incorpora ejemplos de respuesta con `_links` para ambas entidades y un ejemplo de solicitud para notificaciones.
+
+#### Ajustes finales de la EFT
+
+- Se corrigió el ejemplo OpenAPI del registro público para mostrar únicamente el enlace `iniciar-sesion`.
+- Se completó la documentación de los permisos del administrador en Notificación, sin modificar las reglas de seguridad.
+- Se adaptaron las colecciones de amenazas, contrato y HATEOAS al formato HAL.
+- Se actualizó la URL de Swagger UI en la colección HATEOAS para acceder directamente al recurso final.
+
+#### Correcciones finales y aplicación de TDD
+
+- Se centralizó la validación de las transiciones de citas completadas en `CitaServiceImpl`, aplicándola tanto a la actualización de estado como a la cancelación.
+- Fase RED: 42 pruebas de `CitaServiceImplTest`, con tres fallos esperados que permitieron identificar el defecto.
+- Fase GREEN: las 42 pruebas unitarias finalizaron correctamente después de implementar la regla de negocio.
+- Se actualizaron las descripciones y ejemplos HTTP 400 de OpenAPI y se ocultó el enlace `actualizar-estado` en citas completadas.
+- Las 21 pruebas de `CitaControllerTest` finalizaron sin fallos, incluyendo tres casos nuevos de respuesta HTTP 400.
+- Se unificaron las dos pruebas de documentación y HATEOAS en `todasLasOperaciones_tienenDocumentacionCompletaYContratosHateoas()`, sin excluir controladores. Las seis pruebas de `OpenApiContratoIntegrationTest` finalizaron correctamente.
+- Se adaptó la colección de contrato de Semana 7 para utilizar citas independientes en los escenarios de finalización y cancelación.
+- Se incorporaron cuatro solicitudes y 17 aserciones a la colección HATEOAS de Semana 8 para comprobar los rechazos HTTP 400, la conservación del estado y los enlaces disponibles.
+
+Las correcciones se validaron mediante la regresión completa de Maven y las tres colecciones de Postman ejecutadas sobre la versión final del backend el 17 de diciembre de 2026.
+
+#### Resultados de pruebas automatizadas
+
+| Tipo de pruebas | Ejecutadas | Fallos | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| Unitarias (Surefire) | 183 | 0 | 0 | 0 |
+| Integración (Failsafe) | 149 | 0 | 0 | 0 |
+| **Total** | **332** | **0** | **0** | **0** |
+
+La ejecución de `clean verify` finalizó con BUILD SUCCESS. JaCoCo analizó 55 clases y confirmó el cumplimiento de todos los umbrales configurados.
+
+| Indicador de cobertura global | Semana 8 | EFT |
+|---|---:|---:|
+| Líneas | 88,32 % | 88,69 % |
+| Instrucciones | 89,02 % | 89,52 % |
+| Ramas | 75,15 % | 74,95 % |
+
+Las seis clases sujetas al umbral obligatorio del 80 % de cobertura de líneas también superan la meta interna del 95 %.
+
+| Clase | Líneas cubiertas | Cobertura |
+|---|---:|---:|
+| `CitaServiceImpl` | 81/84 | 96,43 % |
+| `MascotaServiceImpl` | 33/33 | 100 % |
+| `UsuarioController` | 37/37 | 100 % |
+| `UsuarioServiceImpl` | 19/19 | 100 % |
+| `VentaController` | 37/37 | 100 % |
+| `VentaServiceImpl` | 67/67 | 100 % |
+
+#### Validación del contrato OpenAPI y HATEOAS
+
+- OpenAPI 3.0.1: 28 rutas y 45 operaciones documentadas, correspondientes a las ocho entidades y autenticación.
+- 36 operaciones con representaciones HATEOAS y 8 operaciones documentadas con respuesta HTTP 204.
+- El archivo `openapi.json` se exportó directamente desde `/v3/api-docs`. La comparación estructural confirmó que únicamente cambiaron las descripciones y respuestas del PUT y DELETE de citas, sin diferencias en rutas, métodos HTTP ni esquemas.
+
+#### Validación con Postman Collection Runner
+
+| Colección | Aserciones aprobadas | Fallos |
+|---|---:|---:|
+| [Semana 7 - Contrato](postman/PetSalud_Semana7_Contrato.postman_collection.json) | 341 | 0 |
+| [Semana 8 - HATEOAS](postman/PetSalud_Semana8_HATEOAS.postman_collection.json) | 937 | 0 |
+| [Semana 3 - Amenazas](postman/PetSalud_Semana3_Amenazas.postman_collection.json) | 31 | 0 |
+| **Total** | **1309** | **0** |
+
+Las tres ejecuciones definitivas finalizaron sin fallos, errores ni aserciones omitidas según Collection Runner, utilizando una base MySQL independiente y el perfil de pruebas.
+
+La cantidad de aserciones puede variar según los registros existentes y las comprobaciones dinámicas de las colecciones. En la colección de seguridad no fue necesario crear nuevamente la mascota ni el expediente de prueba: ambas solicitudes de preparación se omitieron mediante `pm.execution.skipRequest()`, por lo que se ejecutaron 31 aserciones en lugar de las 35 de la validación anterior.
+
+La colección HATEOAS verificó los rechazos HTTP 400 al intentar modificar o cancelar una cita completada, la conservación de su estado y la ausencia de los enlaces de actualización y cancelación.
+
+#### Colección OpenAPI definitiva
+
+[PETSALUD - EFT - OpenAPI](postman/PetSalud_EFT_OpenAPI.postman_collection.json)
+
+La colección generada desde el contrato definitivo contiene 45 solicitudes: 40 protegidas mediante JWT y 5 públicas. Se verificó la coincidencia de todas las operaciones con OpenAPI, sin diferencias. Las variables de credenciales y token se distribuyen vacías. Se actualizaron las descripciones y los ejemplos HTTP 400 de las dos operaciones de citas, además de los ejemplos HTTP 200 y 404 correspondientes. Esta colección se proporciona para la exploración del contrato y no se ejecutó íntegramente como suite de regresión; los resultados de Collection Runner corresponden exclusivamente a las tres colecciones indicadas anteriormente.
+
+Se mantiene la arquitectura, la seguridad, las funcionalidades existentes y la configuración de integración continua del proyecto.

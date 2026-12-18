@@ -131,6 +131,36 @@ public class OpenApiConfig {
                   "self": {"href": "http://localhost:8080/api/recompensas/1"},
                   "recompensas-usuario": {"href": "http://localhost:8080/api/recompensas/usuario/1"}
                 }
+              },
+              "usuarios": {
+                "id": 1,
+                "email": "ana.prueba@petsalud.cl",
+                "nombre": "Ana",
+                "apellido": "Prueba",
+                "telefono": "+56912345678",
+                "direccion": "Av. Siempre Viva 123, Santiago",
+                "rol": "CLIENTE",
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/usuarios/1"},
+                  "actualizar": {"href": "http://localhost:8080/api/usuarios/1"},
+                  "eliminar": {"href": "http://localhost:8080/api/usuarios/1"},
+                  "usuarios": {"href": "http://localhost:8080/api/usuarios"}
+                }
+              },
+              "notificaciones": {
+                "id": 1,
+                "mensaje": "Campana de vacunacion",
+                "tipo": "Promocion",
+                "fecha": "2026-12-11T10:00:00",
+                "leida": false,
+                "usuario": {"id": 1, "nombre": "Ana", "apellido": "Prueba"},
+                "_links": {
+                  "self": {"href": "http://localhost:8080/api/notificaciones/1"},
+                  "marcar-leida": {"href": "http://localhost:8080/api/notificaciones/1/leida"},
+                  "eliminar": {"href": "http://localhost:8080/api/notificaciones/1"},
+                  "notificaciones-usuario": {"href": "http://localhost:8080/api/notificaciones/usuario/1"},
+                  "no-leidas": {"href": "http://localhost:8080/api/notificaciones/usuario/1/no-leidas"}
+                }
               }
             }
             """);
@@ -160,6 +190,10 @@ public class OpenApiConfig {
               "recompensas": {
                 "puntos": 100,
                 "descripcion": "Puntos por compra"
+              },
+              "notificaciones": {
+                "mensaje": "Campana de vacunacion",
+                "tipo": "Promocion"
               }
             }
             """);
@@ -293,7 +327,13 @@ public class OpenApiConfig {
                                     "_links", java.util.Map.of(
                                             "self", java.util.Map.of("href", selfColeccion)));
                         } else if (ref.contains("/EntityModel")) {
-                            ejemplo = mapper.convertValue(recurso, Object.class);
+                            if ("/api/usuarios/registro".equals(ruta) && "POST".equals(metodo.name())) {
+                                var registro = mapper.convertValue(recurso, com.fasterxml.jackson.databind.node.ObjectNode.class);
+                                registro.set("_links", mapper.valueToTree(java.util.Map.of("iniciar-sesion", java.util.Map.of("href", "http://localhost:8080/api/auth/login"))));
+                                ejemplo = mapper.convertValue(registro, Object.class);
+                            } else {
+                                ejemplo = mapper.convertValue(recurso, Object.class);
+                            }
                         } else {
                             return;
                         }

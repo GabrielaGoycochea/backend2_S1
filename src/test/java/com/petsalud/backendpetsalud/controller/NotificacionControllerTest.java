@@ -60,7 +60,10 @@ class NotificacionControllerTest {
                 .andExpect(jsonPath("$.mensaje").value("Campana de vacunacion"))
                 .andExpect(jsonPath("$.tipo").value("Promocion"))
                 .andExpect(jsonPath("$.leida").value(false))
-                .andExpect(usuarioResumido("$.usuario", esperada.getUsuario()));
+                .andExpect(usuarioResumido("$.usuario", esperada.getUsuario()))
+                .andExpect(jsonPath("$._links.self.href").value("http://localhost/api/notificaciones/1"))
+                .andExpect(jsonPath("$._links.marcar-leida.href").value("http://localhost/api/notificaciones/1/leida"))
+                .andExpect(jsonPath("$._links.no-leidas.href").value("http://localhost/api/notificaciones/usuario/1/no-leidas"));
 
         verify(notificacionService).obtenerNotificacionPorId(1L);
     }
@@ -76,13 +79,16 @@ class NotificacionControllerTest {
 
         mvc.perform(get(API + "/usuario/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].leida").value(false))
-                .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[1].leida").value(true))
-                .andExpect(usuarioResumido("$[0].usuario", primera.getUsuario()))
-                .andExpect(usuarioResumido("$[1].usuario", segunda.getUsuario()));
+                .andExpect(jsonPath("$._embedded.notificaciones.length()").value(2))
+                .andExpect(jsonPath("$._embedded.notificaciones[0].id").value(1))
+                .andExpect(jsonPath("$._embedded.notificaciones[0].leida").value(false))
+                .andExpect(jsonPath("$._embedded.notificaciones[1].id").value(2))
+                .andExpect(jsonPath("$._embedded.notificaciones[1].leida").value(true))
+                .andExpect(usuarioResumido("$._embedded.notificaciones[0].usuario", primera.getUsuario()))
+                .andExpect(usuarioResumido("$._embedded.notificaciones[1].usuario", segunda.getUsuario()))
+                .andExpect(jsonPath("$._embedded.notificaciones[0]._links.marcar-leida.href")
+                        .value("http://localhost/api/notificaciones/1/leida"))
+                .andExpect(jsonPath("$._embedded.notificaciones[1]._links.marcar-leida").doesNotExist());
 
         verify(notificacionService).listarNotificacionesPorUsuario(1L);
     }
@@ -97,10 +103,12 @@ class NotificacionControllerTest {
 
         mvc.perform(get(API + "/usuario/1/no-leidas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].leida").value(false))
-                .andExpect(usuarioResumido("$[0].usuario", esperada.getUsuario()));
+                .andExpect(jsonPath("$._embedded.notificaciones.length()").value(1))
+                .andExpect(jsonPath("$._embedded.notificaciones[0].id").value(1))
+                .andExpect(jsonPath("$._embedded.notificaciones[0].leida").value(false))
+                .andExpect(usuarioResumido("$._embedded.notificaciones[0].usuario", esperada.getUsuario()))
+                .andExpect(jsonPath("$._embedded.notificaciones[0]._links.marcar-leida.href")
+                        .value("http://localhost/api/notificaciones/1/leida"));
 
         verify(notificacionService).listarNotificacionesNoLeidas(1L);
     }

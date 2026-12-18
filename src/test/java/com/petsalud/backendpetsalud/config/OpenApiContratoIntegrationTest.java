@@ -115,10 +115,8 @@ class OpenApiContratoIntegrationTest {
     }
 
     @Test
-    @DisplayName("Las seis entidades tienen documentacion completa y contratos HATEOAS")
-    void operacionesAsignadas_tienenLaDocumentacionCompleta() {
-        assertEquals(45, operaciones(api).size(), "Total de operaciones de la API");
-
+    @DisplayName("Todas las operaciones tienen documentacion completa y contratos HATEOAS")
+    void todasLasOperaciones_tienenDocumentacionCompletaYContratosHateoas() {
         int documentadas = 0;
         int hateoas = 0;
         int sinContenido = 0;
@@ -128,12 +126,6 @@ class OpenApiContratoIntegrationTest {
         while (rutas.hasNext()) {
             String ruta = rutas.next();
 
-            boolean login = ruta.equals("/api/auth/login");
-
-            if (!login && !ruta.matches("/api/(citas|mascotas|expedientes|productos|ventas|recompensas)(/.*)?")) {
-                continue;
-            }
-
             Iterator<String> claves = api.path("paths").path(ruta).fieldNames();
 
             while (claves.hasNext()) {
@@ -141,14 +133,15 @@ class OpenApiContratoIntegrationTest {
 
                 if (!METODOS_HTTP.contains(metodo)) continue;
 
+                boolean login = ruta.equals("/api/auth/login") && metodo.equals("post");
                 String contexto = metodo.toUpperCase() + " " + ruta;
                 JsonNode operacion = api.path("paths").path(ruta).path(metodo);
                 JsonNode respuestas = operacion.path("responses");
 
-                assertFalse(operacion.path("summary").asText().isBlank(), contexto);
-                assertFalse(operacion.path("description").asText().isBlank(), contexto);
+                assertTrue(operacion.path("summary").isTextual() && !operacion.path("summary").asText().isBlank(), contexto + ": falta resumen");
+                assertTrue(operacion.path("description").isTextual() && !operacion.path("description").asText().isBlank(), contexto + ": falta descripcion");
 
-                int minimo = 3;
+                int minimo = ruta.matches("/api/(usuarios|notificaciones)(/.*)?") ? 2 : 3;
 
                 if (metodo.equals("get") && ruta.equals("/api/productos")) {
                     minimo = 1;
@@ -162,7 +155,8 @@ class OpenApiContratoIntegrationTest {
 
                 documentadas++;
 
-                if (metodo.equals("delete")) {
+                if (metodo.equals("delete")
+                        || (metodo.equals("put") && ruta.equals("/api/notificaciones/{id}/leida"))) {
                     assertTrue(respuestas.has("204"), contexto);
                     assertTrue(respuestas.path("204").path("content").isEmpty(), contexto);
                     sinContenido++;
@@ -189,6 +183,8 @@ class OpenApiContratoIntegrationTest {
                     case "productos" -> "Producto";
                     case "ventas" -> "VentaRespuesta";
                     case "recompensas" -> "RecompensaRespuesta";
+                    case "usuarios" -> "Usuario";
+                    case "notificaciones" -> "NotificacionRespuesta";
                     default -> throw new IllegalStateException(contexto);
                 };
 
@@ -219,9 +215,10 @@ class OpenApiContratoIntegrationTest {
             }
         }
 
-        assertEquals(33, documentadas);
-        assertEquals(28, hateoas);
-        assertEquals(5, sinContenido);
+        assertEquals(45, operaciones(api).size(), "Total de operaciones de la API");
+        assertEquals(44, documentadas, "Operaciones de las ocho entidades");
+        assertEquals(36, hateoas, "Operaciones con respuestas HATEOAS");
+        assertEquals(8, sinContenido, "Operaciones HTTP 204 sin contenido");
     }
 
     @Test

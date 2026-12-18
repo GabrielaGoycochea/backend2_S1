@@ -277,6 +277,65 @@ class CitaServiceImplTest {
         assertThrows(IllegalArgumentException.class, () -> citaService.actualizarEstadoCita(9L, "Completada"));
     }
 
+    // ---------- EFT: proteccion del estado Completada ----------
+
+    @ParameterizedTest(name = "Una cita completada no puede cambiar a {0}")
+    @EnumSource(value = EstadoCita.class, names = {"AGENDADA", "CANCELADA"})
+    void actualizarEstadoCita_completada_rechazaTransicion(EstadoCita destino) {
+        Cita existente = cita(1L, veterinario);
+        existente.setEstado(EstadoCita.COMPLETADA);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> citaService.actualizarEstadoCita(1L, destino.name()));
+
+        assertEquals(EstadoCita.COMPLETADA, existente.getEstado());
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Una cita completada puede conservar su mismo estado")
+    void actualizarEstadoCita_completada_conservaEstado() {
+        Cita existente = cita(1L, veterinario);
+        existente.setEstado(EstadoCita.COMPLETADA);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+        when(autorizacionService.obtenerUsuarioAutenticado()).thenReturn(admin);
+        when(citaRepository.save(any(Cita.class))).thenAnswer(i -> i.getArgument(0));
+
+        Cita resultado = citaService.actualizarEstadoCita(1L, "Completada");
+
+        assertEquals(EstadoCita.COMPLETADA, resultado.getEstado());
+    }
+
+    @Test
+    @DisplayName("Una cita completada no puede cancelarse mediante la operacion de cancelacion")
+    void cancelarCita_completada_lanzaError() {
+        Cita existente = cita(1L, veterinario);
+        existente.setEstado(EstadoCita.COMPLETADA);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+
+        assertThrows(IllegalArgumentException.class, () -> citaService.cancelarCita(1L));
+
+        assertEquals(EstadoCita.COMPLETADA, existente.getEstado());
+        verify(autorizacionService).verificarPropietarioOAdmin(3L);
+        verify(citaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Cancelar nuevamente una cita cancelada conserva su estado e historial")
+    void cancelarCita_yaCancelada_conservaEstado() {
+        Cita existente = cita(1L, veterinario);
+        existente.setEstado(EstadoCita.CANCELADA);
+        when(citaRepository.buscarPorIdConBloqueo(1L)).thenReturn(Optional.of(existente));
+
+        assertDoesNotThrow(() -> citaService.cancelarCita(1L));
+
+        assertEquals(EstadoCita.CANCELADA, existente.getEstado());
+        verify(autorizacionService).verificarPropietarioOAdmin(3L);
+        verify(citaRepository, never()).deleteById(any());
+    }
+
     // ---------- Cancelacion ----------
 
     @Test

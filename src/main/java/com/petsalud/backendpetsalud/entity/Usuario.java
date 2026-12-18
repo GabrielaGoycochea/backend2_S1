@@ -10,9 +10,11 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import org.springframework.hateoas.server.core.Relation;
 
 import java.util.List;
 
+@Relation(itemRelation = "usuario", collectionRelation = "usuarios")
 @Entity
 @Table(name = "usuarios")
 @Data

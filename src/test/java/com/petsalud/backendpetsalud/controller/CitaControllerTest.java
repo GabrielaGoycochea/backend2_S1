@@ -135,7 +135,7 @@ class CitaControllerTest {
         when(citaService.actualizarEstadoCita(1L,"Completada")).thenReturn(actualizada);
         mvc.perform(put(API + "/1/estado").param("estado","Completada")).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("Completada"))
                 .andExpect(relacionesResumidas("$", actualizada))
-                .andExpect(jsonPath("$._links.actualizar-estado.href").exists())
+                .andExpect(jsonPath("$._links.actualizar-estado").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$._links.cancelar").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$._links.expedientes-mascota.href")
                         .value("http://localhost/api/expedientes/mascota/" + actualizada.getMascota().getId()));
@@ -154,6 +154,33 @@ class CitaControllerTest {
     void clienteNoPuedeActualizarEstado() throws Exception {
         mvc.perform(put(API + "/1/estado").param("estado","Completada")).andExpect(status().isForbidden());
         verifyNoInteractions(citaService);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoCita.class, names = {"AGENDADA", "CANCELADA"})
+    @WithMockUser(authorities = "ADMIN")
+    void cambiarEstadoDeCitaCompletada_responde400(EstadoCita destino) throws Exception {
+        when(citaService.actualizarEstadoCita(1L, destino.getTexto()))
+                .thenThrow(new IllegalArgumentException("Una cita completada no puede cambiar de estado"));
+        mvc.perform(put(API + "/1/estado").param("estado", destino.getTexto()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Una cita completada no puede cambiar de estado"));
+        verify(citaService).actualizarEstadoCita(1L, destino.getTexto());
+    }
+
+    @Test
+    @WithMockUser(authorities = "CLIENTE")
+    void cancelarCitaCompletada_responde400() throws Exception {
+        doThrow(new IllegalArgumentException("Una cita completada no puede cambiar de estado"))
+                .when(citaService).cancelarCita(1L);
+        mvc.perform(delete(API + "/1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Una cita completada no puede cambiar de estado"));
+        verify(citaService).cancelarCita(1L);
     }
 
     @Test
@@ -214,6 +241,7 @@ class CitaControllerTest {
                 .andExpect(jsonPath("$._embedded.citas.length()").value(1))
                 .andExpect(jsonPath("$._embedded.citas[0].id").value(1))
                 .andExpect(jsonPath("$._embedded.citas[0].estado").value("Agendada"))
+                .andExpect(jsonPath("$._embedded.citas[0]._links.actualizar-estado.href").exists())
                 .andExpect(jsonPath("$._embedded.citas[0]._links.self.href").value("http://localhost/api/citas/1"))
                 .andExpect(jsonPath("$._links.self.href").value("http://localhost/api/citas"))
                 .andExpect(relacionesResumidas("$._embedded.citas[0]", esperada));

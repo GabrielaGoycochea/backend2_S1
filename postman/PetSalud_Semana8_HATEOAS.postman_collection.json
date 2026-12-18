@@ -72,20 +72,20 @@
           ]
         },
         {
-          "name": "Swagger UI - /swagger-ui.html",
+          "name": "Swagger UI - /swagger-ui/index.html",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/swagger-ui.html",
+              "raw": "{{baseUrl}}/swagger-ui/index.html",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "swagger-ui.html"
+                "swagger-ui", "index.html"
               ]
             },
-            "description": "Paso 4 de la forma B: la dirección redirige a /swagger-ui/index.html y responde sin token.",
+            "description": "Paso 4 de la forma B: la dirección final /swagger-ui/index.html responde sin token.",
             "auth": {
               "type": "noauth"
             }
@@ -391,7 +391,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Escenario: el administrador lista los usuarios', () => pm.response.to.have.status(200));",
-                  "const usuarios = pm.response.json();",
+                  "const usuarios = (pm.response.json()._embedded || {}).usuarios || [];",
                   "pm.collectionVariables.set('vetId', usuarios.find(u => u.email === 'vet@petsalud.cl').id);",
                   "pm.collectionVariables.set('clienteId', usuarios.find(u => u.email === 'cliente@petsalud.cl').id);"
                 ]
@@ -2246,6 +2246,132 @@
               }
             }
           ]
+        },
+        {
+            "name":  "EFT - Rechazar cambio de Completada a Agendada (VETERINARIO)",
+            "request":  {
+                            "method":  "PUT",
+                            "header":  [
+                                           {
+                                               "key":  "Authorization",
+                                               "value":  "Bearer {{tokenVet}}"
+                                           }
+                                       ],
+                            "url":  "{{baseUrl}}/api/citas/{{citaId}}/estado?estado=Agendada",
+                            "description":  "Comprueba la proteccion del estado final mediante una solicitud directa.",
+                            "auth":  {
+                                         "type":  "noauth"
+                                     }
+                        },
+            "event":  [
+                          {
+                              "listen":  "test",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.test(\"HTTP 400: transicion no permitida\", () =\u003e pm.response.to.have.status(400));",
+                                                          "pm.test(\"ErrorRespuesta: status\", () =\u003e pm.expect(pm.response.json().status).to.eql(400));",
+                                                          "pm.test(\"ErrorRespuesta: error\", () =\u003e pm.expect(pm.response.json().error).to.eql(\"Bad Request\"));",
+                                                          "pm.test(\"ErrorRespuesta: message\", () =\u003e pm.expect(pm.response.json().message).to.eql(\"Una cita completada no puede cambiar de estado\"));"
+                                                      ]
+                                         }
+                          }
+                      ]
+        },
+        {
+            "name":  "EFT - Rechazar cambio de Completada a Cancelada (VETERINARIO)",
+            "request":  {
+                            "method":  "PUT",
+                            "header":  [
+                                           {
+                                               "key":  "Authorization",
+                                               "value":  "Bearer {{tokenVet}}"
+                                           }
+                                       ],
+                            "url":  "{{baseUrl}}/api/citas/{{citaId}}/estado?estado=Cancelada",
+                            "description":  "Comprueba que PUT no permite cancelar una cita completada.",
+                            "auth":  {
+                                         "type":  "noauth"
+                                     }
+                        },
+            "event":  [
+                          {
+                              "listen":  "test",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.test(\"HTTP 400: transicion no permitida\", () =\u003e pm.response.to.have.status(400));",
+                                                          "pm.test(\"ErrorRespuesta: status\", () =\u003e pm.expect(pm.response.json().status).to.eql(400));",
+                                                          "pm.test(\"ErrorRespuesta: error\", () =\u003e pm.expect(pm.response.json().error).to.eql(\"Bad Request\"));",
+                                                          "pm.test(\"ErrorRespuesta: message\", () =\u003e pm.expect(pm.response.json().message).to.eql(\"Una cita completada no puede cambiar de estado\"));"
+                                                      ]
+                                         }
+                          }
+                      ]
+        },
+        {
+            "name":  "EFT - Rechazar cancelacion de cita completada (CLIENTE)",
+            "request":  {
+                            "method":  "DELETE",
+                            "header":  [
+                                           {
+                                               "key":  "Authorization",
+                                               "value":  "Bearer {{tokenCliente}}"
+                                           }
+                                       ],
+                            "url":  "{{baseUrl}}/api/citas/{{citaId}}",
+                            "description":  "Comprueba que DELETE tampoco permite cancelar una cita completada.",
+                            "auth":  {
+                                         "type":  "noauth"
+                                     }
+                        },
+            "event":  [
+                          {
+                              "listen":  "test",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.test(\"HTTP 400: transicion no permitida\", () =\u003e pm.response.to.have.status(400));",
+                                                          "pm.test(\"ErrorRespuesta: status\", () =\u003e pm.expect(pm.response.json().status).to.eql(400));",
+                                                          "pm.test(\"ErrorRespuesta: error\", () =\u003e pm.expect(pm.response.json().error).to.eql(\"Bad Request\"));",
+                                                          "pm.test(\"ErrorRespuesta: message\", () =\u003e pm.expect(pm.response.json().message).to.eql(\"Una cita completada no puede cambiar de estado\"));"
+                                                      ]
+                                         }
+                          }
+                      ]
+        },
+        {
+            "name":  "EFT - Consultar cita completada despues de los rechazos (ADMIN)",
+            "request":  {
+                            "method":  "GET",
+                            "header":  [
+                                           {
+                                               "key":  "Authorization",
+                                               "value":  "Bearer {{tokenAdmin}}"
+                                           }
+                                       ],
+                            "url":  "{{baseUrl}}/api/citas/{{citaId}}",
+                            "description":  "Verifica la conservacion del estado y los enlaces permitidos.",
+                            "auth":  {
+                                         "type":  "noauth"
+                                     }
+                        },
+            "event":  [
+                          {
+                              "listen":  "test",
+                              "script":  {
+                                             "type":  "text/javascript",
+                                             "exec":  [
+                                                          "pm.test(\"El administrador consulta la cita\", () =\u003e pm.response.to.have.status(200));",
+                                                          "pm.test(\"Conserva el estado Completada\", () =\u003e pm.expect(pm.response.json().estado).to.eql(\"Completada\"));",
+                                                          "const links = pm.response.json()._links || {};",
+                                                          "pm.test(\"[HATEOAS] conserva self\", () =\u003e pm.expect(links).to.have.property(\"self\"));",
+                                                          "pm.test(\"[HATEOAS] no ofrece actualizar-estado\", () =\u003e pm.expect(links).to.not.have.property(\"actualizar-estado\"));",
+                                                          "pm.test(\"[HATEOAS] no ofrece cancelar\", () =\u003e pm.expect(links).to.not.have.property(\"cancelar\"));"
+                                                      ]
+                                         }
+                          }
+                      ]
         },
         {
           "name": "Cita - Una cita Completada ya no ofrece cancelar (CLIENTE)",

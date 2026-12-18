@@ -188,7 +188,7 @@
               "script": {
                 "exec": [
                   "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
-                  "const usuarios = pm.response.json();",
+                  "const usuarios = (pm.response.json()._embedded || {}).usuarios || [];",
                   "[[\"cliente@petsalud.cl\",\"clienteId\"],[\"vet@petsalud.cl\",\"veterinarioId\"],[\"admin@petsalud.cl\",\"adminId\"]].forEach(([correo, variable]) => {",
                   "  const usuario = usuarios.find(u => u.email === correo);",
                   "  pm.test(\"Existe \" + correo, function () { pm.expect(usuario).to.exist; });",
@@ -235,7 +235,7 @@
                 "exec": [
                   "pm.test(\"Consulta autorizada\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
-                  "  const mascotas = pm.response.json();",
+                  "  const mascotas = (pm.response.json()._embedded || {}).mascotas || [];",
                   "  const mascota = mascotas.find(m => m.nombre === \"MascotaPrueba\");",
                   "  pm.collectionVariables.set(\"mascotaId\", mascota ? mascota.id : \"\");",
                   "  console.log(mascota ? \"Mascota existente encontrada\" : \"Mascota pendiente de crear\");",
@@ -333,7 +333,7 @@
                 "exec": [
                   "pm.test(\"Consulta de expedientes correcta\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
-                  "  const expedientes = pm.response.json();",
+                  "  const expedientes = (pm.response.json()._embedded || {}).expedientes || [];",
                   "  const expediente = expedientes.find(e => e.descripcion === \"Registro de prueba Postman Semana 3\");",
                   "  pm.collectionVariables.set(\"expedienteId\", expediente ? expediente.id : \"\");",
                   "  console.log(expediente ? \"Expediente existente encontrado\" : \"Expediente pendiente de crear\");",
